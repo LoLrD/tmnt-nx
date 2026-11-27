@@ -2,14 +2,15 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-cd "$ROOT"
+OUT="$ROOT/out"
 
 seconds="${1:-60}"
-mkdir -p out/logs out/saves
-log="out/logs/mac-$(date +%Y%m%d-%H%M%S).log"
+mkdir -p "$OUT/logs" "$OUT/saves"
+cd "$OUT"
+log="$OUT/logs/mac-$(date +%Y%m%d-%H%M%S).log"
 marker="$log.timeout"
 
-build/mac/tmnt_recomp game out/saves >"$log" 2>&1 &
+"$ROOT/build/mac/tmnt_recomp" "$ROOT/game" "$OUT/saves" >"$log" 2>&1 &
 game=$!
 (
   exec 2>/dev/null
@@ -32,5 +33,5 @@ if [[ -e "$marker" ]]; then
 fi
 
 tail -n 40 "$log"
-echo "log: $ROOT/$log (exit $code)"
+echo "log: $log (exit $code)"
 exit "$code"
