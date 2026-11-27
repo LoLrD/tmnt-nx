@@ -69,7 +69,11 @@ def finish(process: subprocess.Popen, seconds: float) -> int | None:
             stop(process)
 
 
-def run_game(seconds: float, env: dict[str, str] | None = None) -> RunResult:
+def script_env(script: Path | None) -> dict[str, str]:
+    return {"SCRIPT": str(script.resolve())} if script else {}
+
+
+def run_game(seconds: float, env: dict[str, str] | None = None, script: Path | None = None) -> RunResult:
     if not HEADLESS.is_file():
         raise SystemExit(f"{HEADLESS} is missing: run bash tools/mac/build.sh")
     shutil.rmtree(RUN_DIR, ignore_errors=True)
@@ -77,7 +81,7 @@ def run_game(seconds: float, env: dict[str, str] | None = None) -> RunResult:
     assets = snapshot(GAME / "assets")
     with open(RUN_DIR / "run.out", "wb") as output:
         process = subprocess.Popen(
-            [str(HEADLESS), str(GAME / "assets")], cwd=RUN_DIR, stdout=output, stderr=subprocess.STDOUT, env={**os.environ, **(env or {})}
+            [str(HEADLESS), str(GAME / "assets")], cwd=RUN_DIR, stdout=output, stderr=subprocess.STDOUT, env={**os.environ, **(env or {}), **script_env(script)}
         )
         returncode = finish(process, seconds)
     touched = changed(assets, snapshot(GAME / "assets"))
@@ -96,9 +100,7 @@ def main() -> None:
     env = {}
     if arguments.ref:
         env["REF"] = str(arguments.ref)
-    if arguments.script:
-        env["SCRIPT"] = str(arguments.script.resolve())
-    result = run_game(arguments.seconds, env)
+    result = run_game(arguments.seconds, env, arguments.script)
     print(f"exit: {result.returncode}  frames: {result.frames}  stop: {result.stop}")
     print("\n".join(result.log.splitlines()[-20:]))
 

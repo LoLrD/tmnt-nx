@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -30,6 +30,15 @@ def threshold(value: int) -> int:
 
 def colours(image: Image.Image) -> int:
     return len(image.getcolors(image.width * image.height))
+
+
+def difference(a: Image.Image, b: Image.Image) -> float:
+    means = ImageStat.Stat(ImageChops.difference(a, b)).mean
+    return sum(means) / len(means)
+
+
+def frame_at(number: int) -> Image.Image:
+    return load(RUN_DIR / "cap" / f"ref_{number:05d}.tga")
 
 
 def best_frame(folder: Path) -> Path:
