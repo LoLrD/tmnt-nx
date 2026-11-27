@@ -25,6 +25,15 @@ def verify_xbe(xbe: Path, project: dict) -> None:
         )
 
 
+def require_fresh_analysis(xbe: Path, outputs: list[Path]) -> None:
+    xbe_time = xbe.stat().st_mtime
+    for output in outputs:
+        if not output.is_file():
+            raise SystemExit(f"Missing analysis output {output}; run tools/analyze.py first")
+        if output.stat().st_mtime < xbe_time:
+            raise SystemExit(f"Analysis output {output} is older than {xbe}; run tools/analyze.py again")
+
+
 def run_sdk_tool(name: str, args: list[str], log_name: str) -> None:
     LOGS.mkdir(exist_ok=True)
     log_path = LOGS / f"{log_name}.txt"
