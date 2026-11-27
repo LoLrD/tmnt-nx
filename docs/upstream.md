@@ -1,0 +1,21 @@
+# Откуда взято дерево
+
+| Проект | Коммит | Лицензия | Что взято |
+|---|---|---|---|
+| FurryLilManChild/Shadow-nx | `d22e70161e104b62d7399b5060bfeb93a515b921` (2026-11-19) | GPL-3 (`LICENSE`) | `sdk/` с их правками, `switch/` |
+| TGP482/XboxXBE-Recomp | в составе `sdk/` Shadow-nx, версия `sdk/SDK_VERSION` | MIT (`SDK-LICENSE.txt`) | рекомпилятор, поиск функций XDK, рантайм, стенд без окна |
+| Библиотеки `third_party/` | как в Shadow-nx | свои (`THIRD_PARTY.txt`, `LICENSES.txt`) | в git не лежат, копируются скриптом `tools/upstream.py` из справочного клона |
+
+Справочный клон: `~/work/tmnt-nx-data/ref/Shadow-nx` на указанном коммите. `tools/upstream.py` проверяет коммит и копирует `third_party/`.
+
+Цепочка происхождения самого Shadow-nx (sheroes-nx, brextreme-nx, street-nx, mvp-nx, BLACK-NX-PORT) описана в его `docs/upstream.md` в справочном клоне.
+
+## Не взято
+
+- `pc/` (хост Windows), `game/` (конфигурация и перехваты Shadow the Hedgehog), `tools/`, `docs/`, `CLAUDE.md`, `README.md`.
+- `switch/icon.jpg`.
+- `third_party/` в git.
+
+## Наши правки в `sdk/` и `switch/`
+
+Пока нет.

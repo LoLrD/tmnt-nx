@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME = ROOT / "game"
+GAME = ROOT / "game" / "assets"
 TOOLS = ROOT / "tools" / "data"
 
 
