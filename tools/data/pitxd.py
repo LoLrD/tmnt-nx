@@ -1,7 +1,8 @@
 import struct
 import sys
+from pathlib import Path
 
-sys.path.insert(0, sys.argv[0].rsplit("/", 1)[0])
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image
 
@@ -99,4 +100,5 @@ def main():
     print(f"{len(tiles)} images -> {sys.argv[3]} {sheet.size}")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -198,10 +198,17 @@ void DecodeBlocks(const TextureDesc& d, Host host, const std::vector<uint8_t>& i
         }
 }
 
-std::shared_ptr<Image> FindImage(uint32_t header) {
+std::shared_ptr<Image> FindImage(uint32_t header, uint32_t palette_header) {
     TextureDesc d;
     if (!header || !Describe(header, d)) return nullptr;
     uint64_t key = uint64_t(d.data) << 32 ^ uint64_t(d.format) << 24 ^ uint64_t(d.width) << 12 ^ d.height ^ (d.cube ? 1ull << 63 : 0);
+    uint32_t colours[256] = {};
+    const bool indexed = d.format == 0x0B && palette_header;
+    if (indexed) {
+        size_t count = std::size(colours) >> (kernel::R32(palette_header) >> 30);
+        std::memcpy(colours, kernel::HostPtr(mem::VirtualFromPhysical(kernel::R32(palette_header + 4))), count * 4);
+        for (uint32_t c : colours) key = (key ^ c) * 0x100000001B3ull;
+    }
     if (auto it = g_images.find(key); it != g_images.end()) return it->second;
     auto img = std::make_shared<Image>();
     const FormatInfo& fi = Format(d.format);
@@ -215,7 +222,7 @@ std::shared_ptr<Image> FindImage(uint32_t header) {
     for (uint32_t f = 0; f < img->faces; f++) {
         std::vector<uint8_t> raw;
         uint32_t pitch;
-        DecodeLevel(d, 0, f, guest, nullptr, raw, pitch);
+        DecodeLevel(d, 0, f, guest, indexed ? colours : nullptr, raw, pitch);
         std::vector<Vec>& out = img->texels[f];
         if (fi.compressed) {
             DecodeBlocks(d, fi.host, raw, out);
@@ -1079,7 +1086,7 @@ void Draw(const State& s, uint32_t prim, uint32_t start, uint32_t count, const u
         if (Format(d.format).depth) ti.shadow = d.format == 0x2C || d.format == 0x30 ? 2 : 1;
         Unit& u = mat.unit[i];
         const auto& ts = s.tss[size_t(i)];
-        u.img = FindImage(s.textures[size_t(i)]);
+        u.img = FindImage(s.textures[size_t(i)], s.palettes[size_t(i)]);
         u.address_u = ts[kTssAddressU];
         u.address_v = ts[kTssAddressV];
         u.mag = ti.shadow ? 1 : ts[kTssMagFilter];

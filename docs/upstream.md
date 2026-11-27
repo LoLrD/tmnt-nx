@@ -22,3 +22,4 @@
 - `sdk/xdk/5788/signatures.toml` — подписан по нашему XBE из `game/config/game.toml` (`tools/sign.py`); повторный поиск находит те же адреса (`tests/test_signatures.py`).
 - `sdk/runtime/kernel/memory.cpp` — ветки `__APPLE__`: общая память через `shm_open` (на Маке нет `memfd_create`); `Commit` расширяет диапазон до системной страницы 16 КБ; `Decommit` возвращает системе и закрывает системную страницу, когда на ней не осталось занятых гостевых, а иначе обнуляет освобождённые гостевые страницы.
 - `sdk/runtime/kernel/threads.cpp` — ветка `__APPLE__`: `pthread_setname_np` на Маке принимает одно имя.
+- `sdk/harness/reference_renderer.cpp` — `FindImage` берёт цвета текстур P8 из палитры стадии (`D3DDevice_SetPalette`), как это делают рендеры D3D12 и deko; раньше палитра не передавалась и индекс шёл яркостью без прозрачности.

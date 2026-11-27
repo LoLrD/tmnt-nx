@@ -37,6 +37,12 @@ def difference(a: Image.Image, b: Image.Image) -> float:
     return sum(means) / len(means)
 
 
+def palette(image: Image.Image, box: tuple[int, int, int, int], count: int) -> list[tuple[int, int, int]]:
+    area = image.crop(box)
+    counted = sorted(area.getcolors(area.width * area.height), reverse=True)
+    return [colour for _, colour in counted[:count]]
+
+
 def frame_at(number: int) -> Image.Image:
     return load(RUN_DIR / "cap" / f"ref_{number:05d}.tga")
 
