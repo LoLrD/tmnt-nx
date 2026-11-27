@@ -11,6 +11,9 @@ from tools.run import run_game
 
 LOGO_TEXTURE = ("TMNT.DAT", "title.txd", 2)
 LOGO_BOX = (140, 45, 510, 215)
+PRESS_START_TEXTURE = ("TMNTE.DAT", "titlel.txd", 0)
+PRESS_START_BOX = (200, 240, 430, 295)
+TITLE_FRAMES = range(5000, 6401, 50)
 OPAQUE = 255
 
 
@@ -41,7 +44,19 @@ def test_colour_distance_is_zero_when_every_expected_colour_is_seen():
     assert colour_distance([(1, 2, 3), (9, 9, 9)], [(9, 9, 9)]) == 0
 
 
+@pytest.fixture(scope="module")
+def title(headless):
+    run_game(90, {"REF": "50"})
+
+
 @pytest.mark.game
-def test_title_logo_has_the_colours_of_its_texture(headless):
-    run_game(90, {"REF": "500"})
+def test_title_logo_has_the_colours_of_its_texture(title):
     assert colour_distance(palette(frame_at(6000), LOGO_BOX, 64), texture_palette(LOGO_TEXTURE, 8)) < 24
+
+
+@pytest.mark.game
+def test_press_start_blinks_in_the_colours_of_its_texture(title):
+    expected = texture_palette(PRESS_START_TEXTURE, 8)
+    distances = [colour_distance(palette(frame_at(number), PRESS_START_BOX, 64), expected) for number in TITLE_FRAMES]
+    assert min(distances) < 24
+    assert max(distances) > 48
