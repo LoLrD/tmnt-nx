@@ -19,4 +19,4 @@
 ## Наши правки в `sdk/` и `switch/`
 
 - `sdk/xdk/5788/layout.toml` — собственная раскладка, каждое значение доказано инструкцией нашего XBE (`tests/test_layout_evidence.py`).
-- `sdk/xdk/5788/signatures.toml` — пока копия набора 5659, до подписи по нашему XBE.
+- `sdk/xdk/5788/signatures.toml` — подписан по нашему XBE из `game/config/game.toml` (`tools/sign.py`); повторный поиск находит те же адреса (`tests/test_signatures.py`).

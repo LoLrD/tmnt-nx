@@ -47,7 +47,3 @@ def test_missing_xbe_names_the_symlink(tmp_path):
         verify_xbe(tmp_path / "default.xbe")
     assert "game/assets" in str(error.value)
 
-
-def test_provisional_signatures_are_marked():
-    lines = (ROOT / "docs" / "upstream.md").read_text().splitlines()
-    assert [line for line in lines if "sdk/xdk/5788/signatures.toml" in line and "5659" in line] != []
