@@ -14,8 +14,9 @@ code_sections = [".text", "D3D", "DSOUND", "PSFD00", "PSFD_I", "PSFD_B", "PSFD_P
 # XPP: reached only by an indirect call (the xboxrecomp run of 2026-11-27 logged "[ICALL] Failed to resolve VA
 # 0x001CCE18" twice); starts with push ebp; mov ebp, esp; sub esp, 0x60
 0x001CCE18 = ""
-# .text: strlen, reached only through the pointer the game stores at 0x10C2E8 (mov dword ptr [0x2ED240], 0x184A70)
-# and calls at 0x1330EF; starts with mov ecx, [esp + 4]; push edi; test ecx, 3
+# .text: strcat, reached only through the pointer the game stores at 0x10C2E8 (mov dword ptr [0x2ED240], 0x184A70)
+# and calls with two arguments at 0x1330EF; finds the end of the first string, then shares its copy loop at 0x184AD5
+# with strcpy at 0x184A60
 0x00184A70 = ""
 
 # functions the host replaces or calls by name, 0 where the image has none

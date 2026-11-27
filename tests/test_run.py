@@ -1,19 +1,9 @@
 import time
-from pathlib import Path
 
 import pytest
 
 from tools.pipeline import GAME
-from tools.run import RUN_DIR, frames_in, run_game, stop_reason
-
-
-def snapshot(folder: Path) -> dict[str, tuple[int, int]]:
-    root = folder.resolve()
-    return {
-        str(path.relative_to(root)): (path.stat().st_size, path.stat().st_mtime_ns)
-        for path in sorted(root.rglob("*"))
-        if path.is_file()
-    }
+from tools.run import RUN_DIR, changed, frames_in, run_game, snapshot, stop_reason
 
 
 @pytest.mark.game
@@ -28,7 +18,7 @@ def test_run_returns_within_the_time_limit(headless):
 def test_run_writes_only_to_the_run_folder(headless):
     before = snapshot(GAME / "assets")
     run_game(5)
-    assert snapshot(GAME / "assets") == before
+    assert changed(before, snapshot(GAME / "assets")) == []
     assert (RUN_DIR / "logs").is_dir()
 
 
@@ -40,5 +30,19 @@ def test_frames_are_read_from_the_last_renderer_line():
 
 def test_stop_reason_is_the_first_error_line():
     log = "[    0.019] d3d: CreateDevice 640x480\n[    0.320] error: indirect call to 00184A70 has no recompiled function\n[    0.320] error: guest trap at 001330F5\n"
-    assert stop_reason(log) == "indirect call to 00184A70 has no recompiled function"
-    assert stop_reason("[    0.019] d3d: CreateDevice 640x480\n") is None
+    assert stop_reason(-6, log) == "indirect call to 00184A70 has no recompiled function"
+
+
+def test_a_running_game_has_no_stop_reason():
+    assert stop_reason(None, "[    0.320] error: memory: commit 00400000+1000 failed\n") is None
+
+
+def test_a_crash_without_an_error_line_names_the_exit_code():
+    assert stop_reason(-11, "[    0.019] d3d: CreateDevice 640x480\n") == "exit code -11"
+
+
+def test_changed_game_files_are_reported(tmp_path):
+    (tmp_path / "a.dat").write_bytes(b"1")
+    before = snapshot(tmp_path)
+    (tmp_path / "saves").mkdir()
+    assert changed(before, snapshot(tmp_path)) == ["saves"]

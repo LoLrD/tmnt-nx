@@ -199,8 +199,22 @@ void Decommit(uint32_t va, uint32_t size) {
 #elif defined(_WIN32)
     VirtualFree(g_base + first, size_t(end - first), MEM_DECOMMIT);
 #elif defined(__APPLE__)
-    for (uint64_t p = first; p < end; p += kPage)
-        if (g_committed[size_t(p >> 12)]) std::memset(g_base + p, 0, kPage);
+    const uint64_t host = uint64_t(getpagesize());
+    std::vector<uint8_t> was(size_t((end - first) / kPage));
+    for (uint64_t p = first; p < end; p += kPage) {
+        was[size_t((p - first) / kPage)] = g_committed[size_t(p >> 12)];
+        g_committed[size_t(p >> 12)] = 0;
+    }
+    for (uint64_t h = first & ~(host - 1); h < end; h += host) {
+        bool used = false;
+        for (uint64_t p = h; p < h + host; p += kPage) used = used || g_committed[size_t(p >> 12)];
+        if (!used) {
+            mmap(g_base + h, size_t(host), PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0);
+            continue;
+        }
+        for (uint64_t p = std::max<uint64_t>(h, first); p < std::min<uint64_t>(h + host, end); p += kPage)
+            if (was[size_t((p - first) / kPage)]) std::memset(g_base + p, 0, kPage);
+    }
 #else
     madvise(g_base + first, size_t(end - first), MADV_DONTNEED);
     mprotect(g_base + first, size_t(end - first), PROT_NONE);

@@ -17,7 +17,7 @@ def load(path: Path) -> Image.Image:
 
 
 def lit_share(image: Image.Image) -> float:
-    brightest = image.convert("RGB").split()
+    brightest = image.split()
     lit = Image.eval(brightest[0], threshold)
     for channel in brightest[1:]:
         lit = Image.composite(lit, Image.eval(channel, threshold), lit)

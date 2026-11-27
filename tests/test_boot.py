@@ -8,7 +8,7 @@ from tools.xdk.library import entries_without_comment
 @pytest.mark.game
 def test_game_presents_frames(headless):
     result = run_game(20)
-    assert result.stop is None, result.stop
+    assert result.returncode is None, result.stop
     assert result.frames >= 60
 
 

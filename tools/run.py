@@ -30,40 +30,61 @@ def frames_in(log: str) -> int:
     return int(found[-1]) if found else 0
 
 
-def stop_reason(log: str) -> str | None:
+def stop_reason(returncode: int | None, log: str) -> str | None:
+    if returncode is None:
+        return None
     found = ERROR.search(log)
-    return found.group(1) if found else None
+    return found.group(1) if found else f"exit code {returncode}"
+
+
+def snapshot(folder: Path) -> dict[str, tuple[int, int]]:
+    root = folder.resolve()
+    return {str(path.relative_to(root)): (path.stat().st_size, path.stat().st_mtime_ns) for path in sorted(root.rglob("*"))}
+
+
+def changed(before: dict[str, tuple[int, int]], after: dict[str, tuple[int, int]]) -> list[str]:
+    return sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
 
 
 def read_log() -> str:
     return "".join(path.read_text(errors="replace") for path in sorted((RUN_DIR / "logs").glob("*.log")))
 
 
-def finish(process: subprocess.Popen, seconds: float) -> int | None:
-    try:
-        return process.wait(timeout=seconds)
-    except subprocess.TimeoutExpired:
-        process.terminate()
+def stop(process: subprocess.Popen) -> None:
+    process.terminate()
     try:
         process.wait(timeout=3)
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait()
-    return None
 
 
-def run_game(seconds: float, env: dict[str, str] = {}) -> RunResult:
+def finish(process: subprocess.Popen, seconds: float) -> int | None:
+    try:
+        return process.wait(timeout=seconds)
+    except subprocess.TimeoutExpired:
+        return None
+    finally:
+        if process.poll() is None:
+            stop(process)
+
+
+def run_game(seconds: float, env: dict[str, str] | None = None) -> RunResult:
     if not HEADLESS.is_file():
         raise SystemExit(f"{HEADLESS} is missing: run bash tools/mac/build.sh")
     shutil.rmtree(RUN_DIR, ignore_errors=True)
     RUN_DIR.mkdir(parents=True)
+    assets = snapshot(GAME / "assets")
     with open(RUN_DIR / "run.out", "wb") as output:
         process = subprocess.Popen(
-            [str(HEADLESS), str(GAME / "assets")], cwd=RUN_DIR, stdout=output, stderr=subprocess.STDOUT, env={**os.environ, **env}
+            [str(HEADLESS), str(GAME / "assets")], cwd=RUN_DIR, stdout=output, stderr=subprocess.STDOUT, env={**os.environ, **(env or {})}
         )
         returncode = finish(process, seconds)
+    touched = changed(assets, snapshot(GAME / "assets"))
+    if touched:
+        raise SystemExit(f"the run changed the game files: {touched}")
     log = read_log()
-    return RunResult(returncode, frames_in(log), log, stop_reason(log))
+    return RunResult(returncode, frames_in(log), log, stop_reason(returncode, log))
 
 
 def main() -> None:
