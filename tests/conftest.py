@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from tools.pipeline import GENERATED
+from tools.pipeline import GENERATED, XBE
+from tools.xdk.image import XbeImage
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,3 +24,8 @@ def tools_built():
 def generated(tools_built):
     run([sys.executable, "tools/recomp.py"])
     return GENERATED
+
+
+@pytest.fixture(scope="session")
+def image():
+    return XbeImage(XBE)
