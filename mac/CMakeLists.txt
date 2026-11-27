@@ -17,7 +17,7 @@ target_compile_options(tmnt_generated_check PRIVATE -O1 -w -fno-strict-aliasing 
 
 set(HOST_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/compat ${SDK}/harness/compat ${SDK}/harness ${ROOT}/game/src ${SDK}/runtime ${GENERATED})
 set(HOST_OPTIONS -w -fno-strict-aliasing -fsigned-char)
-set(HOST_DEFINITIONS XBE_RAW_VERTICES=0 XBE_RENDER_THREAD=0)
+set(HOST_DEFINITIONS XBE_RAW_VERTICES=0 XBE_RENDER_THREAD=0 XBE_VERBOSE_LOG)
 
 add_library(tmnt_generated OBJECT EXCLUDE_FROM_ALL ${GENERATED_SOURCES})
 target_include_directories(tmnt_generated PRIVATE ${HOST_INCLUDES})
