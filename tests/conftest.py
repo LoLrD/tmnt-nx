@@ -1,0 +1,25 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from tools.pipeline import GENERATED
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(command):
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-3000:]
+
+
+@pytest.fixture(scope="session")
+def tools_built():
+    run(["bash", "tools/build_tools.sh"])
+
+
+@pytest.fixture(scope="session")
+def generated(tools_built):
+    run([sys.executable, "tools/recomp.py"])
+    return GENERATED

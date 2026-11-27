@@ -14,7 +14,7 @@ def check(environment=None):
     )
 
 
-def test_generated_code_compiles_for_arm64():
+def test_generated_code_compiles_for_arm64(generated):
     result = check()
     assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-3000:]
     files = tomllib.loads(CONFIG.read_text())["xbe"]["partitions"] + 1

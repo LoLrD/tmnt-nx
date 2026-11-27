@@ -9,7 +9,7 @@ CANDIDATE = ROOT / "out" / "game.candidate.toml"
 
 
 def main() -> None:
-    verify_xbe()
+    verify_xbe(XBE)
     target = CANDIDATE if CONFIG.exists() else CONFIG
     target.parent.mkdir(parents=True, exist_ok=True)
     output = run_tool("xbe_symbols", ["assets/default.xbe", str(XDK), "--out", str(target), "--name", "game"], "symbols")

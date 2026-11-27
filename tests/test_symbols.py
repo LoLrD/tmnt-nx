@@ -23,7 +23,7 @@ def test_config_describes_our_game():
     assert sum(1 for address in config["symbols"].values() if address) >= 119
 
 
-def test_rerun_keeps_manual_edits():
+def test_rerun_keeps_manual_edits(tools_built):
     before = CONFIG.read_text()
     result = subprocess.run([sys.executable, "tools/symbols.py"], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

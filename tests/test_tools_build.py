@@ -15,9 +15,7 @@ def usage(tool):
     return subprocess.run([ROOT / "build" / "tools" / tool], capture_output=True, text=True).stderr
 
 
-def test_tools_build_and_print_usage():
-    result = build()
-    assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-3000:]
+def test_tools_build_and_print_usage(tools_built):
     assert "usage: xbe_symbols" in usage("xbe_symbols")
     assert "usage: xbe_recomp" in usage("xbe_recomp")
 

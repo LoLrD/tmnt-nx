@@ -13,7 +13,7 @@ LOGS = ROOT / "out" / "logs"
 XBE_SHA1 = "282565341e71a65f29c947401b9ccef53ff48075"
 
 
-def verify_xbe(xbe: Path = XBE) -> None:
+def verify_xbe(xbe: Path) -> None:
     if not xbe.is_file():
         raise SystemExit(f"XBE not found: {xbe} (check the game/assets symlink)")
     digest = hashlib.sha1(xbe.read_bytes()).hexdigest()

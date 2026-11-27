@@ -1,11 +1,8 @@
 import subprocess
-import sys
 import tomllib
 from pathlib import Path
 
-import pytest
-
-from tools.pipeline import CONFIG, GENERATED
+from tools.pipeline import CONFIG
 
 ROOT = Path(__file__).resolve().parents[1]
 KNOWN_ENTRIES = (0x000F9CB7, 0x000F9C43, 0x00184FF0, 0x001CCE18, 0x00124C60)
@@ -13,13 +10,6 @@ KNOWN_ENTRIES = (0x000F9CB7, 0x000F9C43, 0x00184FF0, 0x001CCE18, 0x00124C60)
 
 def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
-
-
-@pytest.fixture(scope="module")
-def generated():
-    result = subprocess.run([sys.executable, "tools/recomp.py"], cwd=ROOT, capture_output=True, text=True)
-    assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-3000:]
-    return GENERATED
 
 
 def test_every_partition_is_written(generated):
