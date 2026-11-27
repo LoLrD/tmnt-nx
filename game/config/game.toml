@@ -11,6 +11,9 @@ code_sections = [".text", "D3D", "DSOUND", "PSFD00", "PSFD_I", "PSFD_B", "PSFD_P
 
 # extra entry points
 [functions]
+# XPP: reached only by an indirect call (the xboxrecomp run of 2026-11-27 logged "[ICALL] Failed to resolve VA
+# 0x001CCE18" twice); starts with push ebp; mov ebp, esp; sub esp, 0x60
+0x001CCE18 = ""
 
 # functions the host replaces or calls by name, 0 where the image has none
 [symbols]
