@@ -13,3 +13,4 @@ logs/
 *.afs
 .DS_Store
 sdk/tools/*/output/
+*.log
