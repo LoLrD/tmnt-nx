@@ -13,7 +13,7 @@ from tools.xdk.image import XbeImage
 LIBRARY_SECTIONS = ("D3D", "DSOUND", "XGRPH", "XPP")
 FUNCTION = re.compile(r"X86_FUNC\(__imp__sub_([0-9A-F]{8})\)")
 INSTRUCTION = re.compile(r"\s*// ([0-9A-F]{8}) (.*)")
-CALL = re.compile(r"call 0x([0-9A-F]{8})")
+CALL = re.compile(r"(?:call|jmp) 0x([0-9A-F]{8})")
 RET = re.compile(r"ret(?: 0x([0-9A-F]+))?$")
 
 
@@ -25,26 +25,36 @@ class Unnamed:
     callers: list[int]
 
 
-def scan_generated(generated: Path) -> tuple[dict[int, set[int]], dict[int, int]]:
-    callers: dict[int, set[int]] = defaultdict(set)
-    ret_bytes: dict[int, int] = {}
+def read_functions(generated: Path) -> dict[int, list[str]]:
+    functions: dict[int, list[str]] = {}
     for path in sorted(generated.glob("x86_recomp.*.cpp")):
-        current = 0
+        current: list[str] = []
         for line in path.read_text().splitlines():
             function = FUNCTION.match(line)
             if function:
-                current = int(function.group(1), 16)
+                current = functions.setdefault(int(function.group(1), 16), [])
                 continue
             instruction = INSTRUCTION.match(line)
-            if not instruction:
-                continue
-            text = instruction.group(2)
-            ret = RET.match(text)
-            if ret:
-                ret_bytes.setdefault(current, int(ret.group(1) or "0", 16))
-            for target in CALL.findall(text):
-                callers[int(target, 16)].add(current)
-    return callers, ret_bytes
+            if instruction:
+                current.append(instruction.group(2))
+    return functions
+
+
+def call_targets(instructions: list[str]) -> set[int]:
+    return {int(target, 16) for text in instructions for target in CALL.findall(text)}
+
+
+def ret_bytes(instructions: list[str]) -> int | None:
+    rets = [RET.match(text) for text in instructions]
+    return next((int(ret.group(1) or "0", 16) for ret in rets if ret), None)
+
+
+def callers_by_target(functions: dict[int, list[str]]) -> dict[int, set[int]]:
+    callers: dict[int, set[int]] = defaultdict(set)
+    for address, instructions in functions.items():
+        for target in call_targets(instructions):
+            callers[target].add(address)
+    return callers
 
 
 def named_addresses(config: Path) -> set[int]:
@@ -52,14 +62,15 @@ def named_addresses(config: Path) -> set[int]:
 
 
 def find_unnamed(generated: Path, config: Path, image: XbeImage) -> list[Unnamed]:
-    callers, ret_bytes = scan_generated(generated)
+    functions = read_functions(generated)
+    callers = callers_by_target(functions)
     named = named_addresses(config)
     found = []
     for target in sorted(callers):
         section = image.section_of(target)
-        game_callers = sorted(caller for caller in callers[target] if image.section_of(caller) == ".text")
+        game_callers = sorted(caller for caller in callers[target] if image.section_of(caller) not in LIBRARY_SECTIONS)
         if section in LIBRARY_SECTIONS and target not in named and game_callers:
-            found.append(Unnamed(target, section, ret_bytes.get(target), game_callers))
+            found.append(Unnamed(target, section, ret_bytes(functions.get(target, [])), game_callers))
     return found
 
 
