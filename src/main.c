@@ -1,4 +1,5 @@
 #include <pthread.h>
+#include <signal.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -91,6 +92,9 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
     tmnt_install_diagnostics();
+    const char *test_signal = getenv("TMNT_TEST_SIGNAL");
+    if (test_signal && test_signal[0] == '1')
+        raise(SIGSEGV);
     GameArguments args = { argc > 1 ? argv[1] : "game", argc > 2 ? argv[2] : "out/saves", 1 };
     pthread_attr_t attributes;
     pthread_t thread;
