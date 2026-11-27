@@ -26,10 +26,10 @@ target_compile_options(tmnt_generated PRIVATE -O2 ${HOST_OPTIONS} -ffp-contract=
 file(GLOB RUNTIME_SOURCES ${SDK}/runtime/*/*.cpp)
 list(FILTER RUNTIME_SOURCES EXCLUDE REGEX "/runtime/app/|/core/input\\.cpp$|/gpu/d3d12\\.cpp$|/audio/xaudio2\\.cpp$")
 file(GLOB HARNESS_SOURCES ${SDK}/harness/*.cpp)
-list(FILTER HARNESS_SOURCES EXCLUDE REGEX "/main_test\\.cpp$")
+list(FILTER HARNESS_SOURCES EXCLUDE REGEX "/main_test\\.cpp$|/null_audio\\.cpp$")
 file(GLOB GAME_SOURCES CONFIGURE_DEPENDS ${ROOT}/game/src/*/*.cpp)
 
-add_library(tmnt_host OBJECT EXCLUDE_FROM_ALL ${RUNTIME_SOURCES} ${HARNESS_SOURCES} ${GAME_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/host.cpp)
+add_library(tmnt_host OBJECT EXCLUDE_FROM_ALL ${RUNTIME_SOURCES} ${HARNESS_SOURCES} ${GAME_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/host.cpp ${CMAKE_CURRENT_SOURCE_DIR}/audio_capture.cpp)
 target_include_directories(tmnt_host PRIVATE ${HOST_INCLUDES})
 target_compile_options(tmnt_host PRIVATE -O1 -g ${HOST_OPTIONS})
 target_compile_definitions(tmnt_host PRIVATE ${HOST_DEFINITIONS})
