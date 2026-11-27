@@ -223,6 +223,8 @@ void NameHostThread(const char* name) {
     // Shadow-nx: role 3, a thread running guest code (the title's threads, and the DPC, vertical blank and sound
     // callback threads): with guest_one_core they all share one core, as on the Xbox's single CPU
     if (shadow_place_thread) shadow_place_thread(3);
+#elif defined(__APPLE__)
+    pthread_setname_np(name);
 #else
     pthread_setname_np(pthread_self(), name);
 #endif

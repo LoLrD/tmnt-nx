@@ -1,0 +1,31 @@
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STAGE0 = "a0a3920"
+
+
+def test_headless_builds(headless):
+    assert headless.is_file()
+    assert "arm64" in subprocess.run(["file", str(headless)], capture_output=True, text=True).stdout
+
+
+def test_headless_without_a_game_folder_prints_usage(headless, tmp_path):
+    result = subprocess.run([str(headless)], cwd=tmp_path, capture_output=True, text=True, env={})
+    assert result.returncode == 2
+    assert "usage:" in result.stderr
+
+
+def test_sdk_edits_are_listed():
+    changed = subprocess.run(
+        ["git", "diff", "--name-only", STAGE0, "--", "sdk/runtime", "sdk/harness", "switch"],
+        cwd=ROOT, capture_output=True, text=True,
+    ).stdout.split()
+    notes = (ROOT / "docs" / "upstream.md").read_text()
+    assert [path for path in changed if path not in notes] == []
+
+
+def test_neighbour_pages_survive_decommit(headless, tmp_path):
+    result = subprocess.run([str(headless.parent / "tmnt_memory_pages")], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == "ok"

@@ -16,6 +16,11 @@
 #include <switch.h>
 #else
 #include <sys/mman.h>
+#ifdef __APPLE__
+#include <fcntl.h>
+#include <string>
+#include <unistd.h>
+#endif
 #endif
 
 namespace mem {
@@ -123,7 +128,13 @@ bool Init() {
 #else
     void* p = mmap(reinterpret_cast<void*>(0x100000000ull), size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     g_base = p == MAP_FAILED ? nullptr : static_cast<uint8_t*>(p);
+#ifdef __APPLE__
+    std::string shm = "/xbe-ram-" + std::to_string(getpid());
+    int fd = g_base ? shm_open(shm.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600) : -1;
+    if (fd >= 0) shm_unlink(shm.c_str());
+#else
     int fd = g_base ? memfd_create("ram", 0) : -1;
+#endif
     if (fd < 0 || ftruncate(fd, kPhysicalSize) ||
         mmap(g_base + kContiguousBase, kPhysicalSize, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0) == MAP_FAILED ||
         mmap(g_base + kWriteCombineBase, kPhysicalSize, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0) == MAP_FAILED)
@@ -155,6 +166,13 @@ bool Commit(uint32_t va, uint32_t size) {
         LOGE("memory: commit %08X+%X failed", first, uint32_t(end - first));
         return false;
     }
+#elif defined(__APPLE__)
+    const uint64_t host = uint64_t(getpagesize()) - 1;
+    const uint64_t lo = first & ~host, hi = (end + host) & ~host;
+    if (mprotect(g_base + lo, size_t(hi - lo), PROT_READ | PROT_WRITE)) {
+        LOGE("memory: commit %08X+%X failed", first, uint32_t(end - first));
+        return false;
+    }
 #else
     if (mprotect(g_base + first, size_t(end - first), PROT_READ | PROT_WRITE)) {
         LOGE("memory: commit %08X+%X failed", first, uint32_t(end - first));
@@ -180,6 +198,9 @@ void Decommit(uint32_t va, uint32_t size) {
     }
 #elif defined(_WIN32)
     VirtualFree(g_base + first, size_t(end - first), MEM_DECOMMIT);
+#elif defined(__APPLE__)
+    for (uint64_t p = first; p < end; p += kPage)
+        if (g_committed[size_t(p >> 12)]) std::memset(g_base + p, 0, kPage);
 #else
     madvise(g_base + first, size_t(end - first), MADV_DONTNEED);
     mprotect(g_base + first, size_t(end - first), PROT_NONE);

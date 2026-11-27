@@ -27,5 +27,11 @@ def generated(tools_built):
 
 
 @pytest.fixture(scope="session")
+def headless(generated):
+    run(["bash", "tools/mac/build.sh"])
+    return ROOT / "build" / "mac" / "tmnt_headless"
+
+
+@pytest.fixture(scope="session")
 def image():
     return XbeImage(XBE)

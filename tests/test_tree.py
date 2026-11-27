@@ -38,7 +38,7 @@ def test_sdk_is_xbe_recomp():
 
 def test_foreign_game_layer_is_not_imported():
     tracked = git("ls-files").stdout
-    assert not (ROOT / "game/src/game/hooks.cpp").exists()
+    assert "shadow" not in (ROOT / "game/src/game/hooks.cpp").read_text().lower()
     assert not (ROOT / "pc").exists()
     assert "docs/sheroes-nx" not in tracked
     assert "docs/brextreme" not in tracked

@@ -20,3 +20,5 @@
 
 - `sdk/xdk/5788/layout.toml` — собственная раскладка, каждое значение доказано инструкцией нашего XBE (`tests/test_layout_evidence.py`).
 - `sdk/xdk/5788/signatures.toml` — подписан по нашему XBE из `game/config/game.toml` (`tools/sign.py`); повторный поиск находит те же адреса (`tests/test_signatures.py`).
+- `sdk/runtime/kernel/memory.cpp` — ветки `__APPLE__`: общая память через `shm_open` (на Маке нет `memfd_create`); `Commit` расширяет диапазон до системной страницы 16 КБ, `Decommit` обнуляет занятые страницы и не снимает доступ, иначе освобождение 4-КБ страницы закрывало бы соседние.
+- `sdk/runtime/kernel/threads.cpp` — ветка `__APPLE__`: `pthread_setname_np` на Маке принимает одно имя.
