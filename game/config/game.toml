@@ -237,6 +237,9 @@ WSASendTo                                            = 0
 WSAStartup                                           = 0
 XAudioDownloadEffectsImage                           = 0
 XInitDevices                                         = 0x1CD023
+# XPP 0x1CDC5E: two arguments (ret 8), raises the IRQL through the kernel import at 0x1D3054, then reads the device
+# handle at [ebp+8] and tests its flags at 0x1CDC83; the 5233 signature set finds it here by its constants
+XInputGetCapabilities                                = 0x1CDC5E
 XInputClose                                          = 0x1CDC52
 XInputGetState                                       = 0x1CDE36
 XInputOpen                                           = 0x1CDBFC

@@ -38,6 +38,16 @@ def test_every_unnamed_d3d_function_is_classified(generated, image):
     assert unclassified(generated, image, ("D3D",)) == []
 
 
+def test_every_unnamed_library_function_is_classified(generated, image):
+    assert unclassified(generated, image, ("D3D", "DSOUND", "XGRPH", "XPP")) == []
+
+
+def test_input_functions_are_named():
+    symbols = tomllib.loads(CONFIG.read_text())["symbols"]
+    names = ("XInitDevices", "XInputOpen", "XInputClose", "XInputGetState", "XInputSetState", "XInputGetCapabilities")
+    assert [name for name in names if not symbols[name]] == []
+
+
 def test_original_functions_do_not_touch_hardware(functions):
     named = named_addresses(CONFIG)
     table = read_status_table()
