@@ -10,11 +10,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.pipeline import CONFIG, GENERATED, XBE
 from tools.xdk.image import XbeImage
 
-LIBRARY_SECTIONS = ("D3D", "DSOUND", "XGRPH", "XPP")
+LIBRARY_SECTIONS = ("D3D", "DSOUND", "XGRPH", "XPP", "D3DX")
 FUNCTION = re.compile(r"X86_FUNC\(__imp__sub_([0-9A-F]{8})\)")
 INSTRUCTION = re.compile(r"\s*// ([0-9A-F]{8}) (.*)")
 CALL = re.compile(r"(?:call|jmp) 0x([0-9A-F]{8})")
 RET = re.compile(r"ret(?: 0x([0-9A-F]+))?$")
+POINTER = re.compile(r"(?:push |, )0x([0-9A-F]{5,8})$")
 
 
 @dataclass(frozen=True)
@@ -61,16 +62,44 @@ def named_addresses(config: Path) -> set[int]:
     return {address for address in tomllib.loads(config.read_text())["symbols"].values() if address}
 
 
+def read_listing(generated: Path) -> dict[int, str]:
+    listing: dict[int, str] = {}
+    for path in sorted(generated.glob("x86_recomp.*.cpp")):
+        for line in path.read_text().splitlines():
+            instruction = INSTRUCTION.match(line)
+            if instruction:
+                listing[int(instruction.group(1), 16)] = instruction.group(2)
+    return listing
+
+
+def instruction_starts(generated: Path) -> set[int]:
+    return set(read_listing(generated))
+
+
+def pointers_by_target(listing: dict[int, str]) -> dict[int, set[int]]:
+    pointers: dict[int, set[int]] = defaultdict(set)
+    for address, text in listing.items():
+        for target in POINTER.findall(text):
+            pointers[int(target, 16)].add(address)
+    return pointers
+
+
+def entry_points(config: Path) -> set[int]:
+    return {int(address, 16) for address in tomllib.loads(config.read_text())["functions"]}
+
+
 def find_unnamed(generated: Path, config: Path, image: XbeImage) -> list[Unnamed]:
     functions = read_functions(generated)
     callers = callers_by_target(functions)
+    pointers = pointers_by_target(read_listing(generated))
     named = named_addresses(config)
+    extra = entry_points(config)
     found = []
-    for target in sorted(callers):
+    for target in sorted(set(callers) | set(pointers) & set(functions) | extra):
         section = image.section_of(target)
-        game_callers = sorted(caller for caller in callers[target] if image.section_of(caller) not in LIBRARY_SECTIONS)
-        if section in LIBRARY_SECTIONS and target not in named and game_callers:
-            found.append(Unnamed(target, section, ret_bytes(functions.get(target, [])), game_callers))
+        users = sorted(user for user in callers[target] | pointers[target] if image.section_of(user) not in LIBRARY_SECTIONS)
+        if section in LIBRARY_SECTIONS and target not in named and (users or target in extra):
+            found.append(Unnamed(target, section, ret_bytes(functions.get(target, [])), users))
     return found
 
 

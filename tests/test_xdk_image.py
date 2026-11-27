@@ -9,3 +9,7 @@ def test_disassemble_decodes_the_set_texture_prologue(image):
     first = image.disassemble(0x0018FB60, 4)
     assert [instruction.mnemonic for instruction in first] == ["sub", "push", "push", "mov"]
     assert first[3].operands[1].mem.disp == 0x19EA08
+
+
+def test_uninitialised_tail_of_a_section_reads_as_zeros(image):
+    assert image.read(0x0019E568, 4) == bytes(4)

@@ -1,11 +1,16 @@
 import re
+import struct
 from pathlib import Path
 
-from tools.xdk.unnamed import call_targets
+from tools.xdk.image import XbeImage
+from tools.xdk.unnamed import LIBRARY_SECTIONS, call_targets
 
 ROOT = Path(__file__).resolve().parents[2]
 STATUS_TABLE = ROOT / "docs" / "xdk-5788.md"
 ROW = re.compile(r"^\| `0x([0-9A-F]{8})` \| \w+ \| (named|original|needs-hle) \|")
+HARDWARE_ROW = re.compile(r"^\| `0x([0-9A-F]{8})` \| \w+ \| (?:hardware|needs-hle) \|", re.M)
+DATA_SECTIONS = (".rdata", ".data")
+END = re.compile(r"^(?:ret|jmp)\b")
 MMIO = re.compile(r"\[[^\]]*0xF[DE][0-9A-F]{6}\b[^\]]*\]")
 PORT_IO = re.compile(r"^(?:in|out|insb|insd|outsb|outsd)\b")
 SYMBOL = re.compile(r"^(\w+)\s*=\s*0x([0-9A-Fa-f]+)")
@@ -20,6 +25,29 @@ def read_status_table() -> dict[int, str]:
 
 def uses_hardware(instructions: list[str]) -> bool:
     return any(MMIO.search(text) or PORT_IO.match(text) for text in instructions)
+
+
+def label_body(listing: dict[int, str], address: int) -> list[str]:
+    body = []
+    for current in sorted(a for a in listing if a >= address):
+        body.append(listing[current])
+        if END.match(listing[current]):
+            break
+    return body
+
+
+def with_labels(functions: dict[int, list[str]], listing: dict[int, str], addresses: list[int]) -> dict[int, list[str]]:
+    labels = {a: label_body(listing, a) for a in addresses if a not in functions and a in listing}
+    return {**functions, **labels}
+
+
+def data_referenced(functions: dict[int, list[str]], named: set[int], image: XbeImage) -> set[int]:
+    found = set()
+    for section in image.sections:
+        if section.name in DATA_SECTIONS:
+            words = image.read(section.start, (section.end - section.start) & ~3)
+            found.update(value for (value,) in struct.iter_unpack("<I", words) if value in functions)
+    return {a for a in found if a not in named and image.section_of(a) in LIBRARY_SECTIONS}
 
 
 def touches_hardware(functions: dict[int, list[str]], named: set[int], address: int) -> bool:

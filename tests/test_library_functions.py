@@ -6,8 +6,17 @@ from pathlib import Path
 import pytest
 
 from tools.pipeline import CONFIG
-from tools.xdk.library import hand_named_without_comment, read_status_table, touches_hardware, uses_hardware
-from tools.xdk.unnamed import find_unnamed, named_addresses, read_functions, ret_bytes
+from tools.xdk.library import (
+    HARDWARE_ROW,
+    STATUS_TABLE,
+    data_referenced,
+    hand_named_without_comment,
+    read_status_table,
+    touches_hardware,
+    uses_hardware,
+    with_labels,
+)
+from tools.xdk.unnamed import LIBRARY_SECTIONS, find_unnamed, named_addresses, read_functions, read_listing, ret_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE = ROOT / "out" / "game.candidate.toml"
@@ -16,7 +25,7 @@ REFERENCE_SIGNATURES = ROOT / "sdk" / "xdk" / "5659" / "signatures.toml"
 
 @pytest.fixture(scope="module")
 def functions(generated):
-    return read_functions(generated)
+    return with_labels(read_functions(generated), read_listing(generated), list(read_status_table()))
 
 
 @pytest.fixture
@@ -39,7 +48,7 @@ def test_every_unnamed_d3d_function_is_classified(generated, image):
 
 
 def test_every_unnamed_library_function_is_classified(generated, image):
-    assert unclassified(generated, image, ("D3D", "DSOUND", "XGRPH", "XPP")) == []
+    assert unclassified(generated, image, LIBRARY_SECTIONS) == []
 
 
 def test_input_functions_are_named():
@@ -52,6 +61,17 @@ def test_original_functions_do_not_touch_hardware(functions):
     named = named_addresses(CONFIG)
     table = read_status_table()
     assert [hex(a) for a, status in table.items() if status == "original" and touches_hardware(functions, named, a)] == []
+
+
+def test_every_original_address_has_instructions_to_check(functions):
+    table = read_status_table()
+    assert [hex(a) for a, status in table.items() if status == "original" and not functions.get(a)] == []
+
+
+def test_table_functions_reached_through_data_that_touch_hardware_are_listed(functions, image):
+    named = named_addresses(CONFIG)
+    listed = {int(address, 16) for address in HARDWARE_ROW.findall(STATUS_TABLE.read_text())}
+    assert {a for a in data_referenced(functions, named, image) if touches_hardware(functions, named, a)} == listed
 
 
 def test_hardware_check_sees_register_access_and_port_io():

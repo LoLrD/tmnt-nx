@@ -15,6 +15,7 @@ class Section:
     start: int
     end: int
     raw: int
+    raw_size: int
 
 
 class XbeImage:
@@ -30,10 +31,10 @@ class XbeImage:
         return [self._read_section(headers - self.base + index * SECTION_HEADER_SIZE) for index in range(count)]
 
     def _read_section(self, offset: int) -> Section:
-        _, start, size, raw, _, name_address = struct.unpack_from("<IIIIII", self.data, offset)
+        _, start, size, raw, raw_size, name_address = struct.unpack_from("<IIIIII", self.data, offset)
         name_offset = name_address - self.base
         name = self.data[name_offset:self.data.index(b"\0", name_offset)].decode()
-        return Section(name, start, start + size, raw)
+        return Section(name, start, start + size, raw, raw_size)
 
     def _section_at(self, address: int) -> Section | None:
         return next((section for section in self.sections if section.start <= address < section.end), None)
@@ -44,8 +45,9 @@ class XbeImage:
 
     def read(self, address: int, size: int) -> bytes:
         section = self._section_at(address)
-        offset = section.raw + address - section.start
-        return self.data[offset:offset + size]
+        position = address - section.start
+        stored = self.data[section.raw + position:section.raw + min(position + size, section.raw_size)]
+        return stored + bytes(size - len(stored))
 
     def disassemble(self, address: int, count: int) -> list[CsInsn]:
         return list(self.decoder.disasm(self.read(address, count * 15), address, count))

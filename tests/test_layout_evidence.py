@@ -4,6 +4,7 @@ import tomllib
 
 from tools.pipeline import CONFIG
 from tools.xdk.evidence import Claim, operand_values, parse_claims, supports
+from tools.xdk.unnamed import instruction_starts
 
 ROOT = Path(__file__).resolve().parents[1]
 LAYOUT = ROOT / "sdk" / "xdk" / "5788" / "layout.toml"
@@ -52,3 +53,15 @@ def test_known_values(image):
     assert values["CDevice_Textures"] == 0xF88
     assert values["CDevice_Time"] == 0x2C
     assert values["CDevice_BackBuffer"] == 0x1A14
+
+
+def test_zero_is_supported_only_by_a_memory_operand_without_displacement(image):
+    assert not supports(image, Claim("XPP_Current", 0, [0x001CDB7A]))
+    assert supports(image, Claim("XPP_Current", 0, [0x001CDB78]))
+
+
+def test_cited_code_addresses_are_instruction_starts(image, generated):
+    starts = instruction_starts(generated)
+    data = set(tomllib.loads(CONFIG.read_text())["data"].values())
+    cited = {address for claim in claims(image) for address in claim.addresses}
+    assert sorted(hex(a) for a in cited if a not in starts and a not in data) == []

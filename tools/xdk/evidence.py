@@ -55,13 +55,21 @@ def dword_count(image: XbeImage, instruction) -> int | None:
     return None
 
 
+def zero_offset(instruction) -> bool:
+    return any(o.type == X86_OP_MEM and o.mem.base and not o.mem.disp for o in instruction.operands)
+
+
+def uses_value(instruction, claim: Claim, bases: frozenset[int]) -> bool:
+    if claim.value == 0 and bases == frozenset({0}):
+        return zero_offset(instruction)
+    return any(value - claim.value in bases for value in operand_values(instruction))
+
+
 def supports(image: XbeImage, claim: Claim, bases: frozenset[int] = frozenset({0})) -> bool:
     cited = [image.disassemble(address, 1)[0] for address in claim.addresses]
     product = 1
     for instruction in cited:
         product *= multiplier(instruction)
-        if dword_count(image, instruction) == claim.value:
-            return True
-        if any(value - claim.value in bases for value in operand_values(instruction)):
+        if dword_count(image, instruction) == claim.value or uses_value(instruction, claim, bases):
             return True
     return product == claim.value and product > 1
