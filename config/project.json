@@ -1,0 +1,9 @@
+{
+  "title": "Teenage Mutant Ninja Turtles",
+  "edition": "Europe (En,Fr,De,Es,It)",
+  "title_id": "4B4E001B",
+  "xbe_sha1": "282565341e71a65f29c947401b9ccef53ff48075",
+  "entry_point": "000F9CB7",
+  "xdk_build": 5788,
+  "xboxrecomp": "v0.18.0 37b61d5"
+}

@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.superpowers/
+game
+generated/
+analysis/
+build/
+out/
+logs/
+*.xbe
+*.iso
+*.DAT
+*.afs
+.DS_Store
+sdk/tools/*/output/
