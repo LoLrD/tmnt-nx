@@ -82,11 +82,16 @@ static void fatal_handler(int sig, siginfo_t *si, void *ucv)
     _Exit(128 + sig);
 }
 
+void tmnt_install_thread_diagnostics(void)
+{
+    size_t size = 1u << 16;
+    stack_t ss = { .ss_sp = malloc(size), .ss_size = size, .ss_flags = 0 };
+    sigaltstack(&ss, NULL);
+}
+
 void tmnt_install_diagnostics(void)
 {
-    static uint8_t alt_stack[1 << 16];
-    stack_t ss = { .ss_sp = alt_stack, .ss_size = sizeof(alt_stack), .ss_flags = 0 };
-    sigaltstack(&ss, NULL);
+    tmnt_install_thread_diagnostics();
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
     sa.sa_sigaction = fatal_handler;

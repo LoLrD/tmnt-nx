@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <xbox/xboxrecomp.h>
 
@@ -18,6 +19,7 @@ extern void xbe_entry_point(void);
 extern int recomp_dispatch_init(void);
 extern void xbox_path_init(const char *game_dir, const char *save_dir);
 extern void tmnt_install_diagnostics(void);
+extern void tmnt_install_thread_diagnostics(void);
 
 typedef struct GameArguments {
     const char *game_dir;
@@ -80,8 +82,28 @@ static int game_main(const char *game_dir, const char *save_dir)
     return 0;
 }
 
+static int overflow_stack(int depth)
+{
+    volatile char frame[4096];
+    frame[0] = (char)depth;
+    return overflow_stack(depth + 1) + frame[0];
+}
+
+static void run_test_signal(void)
+{
+    const char *mode = getenv("TMNT_TEST_SIGNAL");
+    if (!mode)
+        return;
+    if (strcmp(mode, "1") == 0)
+        raise(SIGSEGV);
+    if (strcmp(mode, "overflow") == 0)
+        overflow_stack(0);
+}
+
 static void *game_thread(void *argument)
 {
+    tmnt_install_thread_diagnostics();
+    run_test_signal();
     GameArguments *args = argument;
     args->result = game_main(args->game_dir, args->save_dir);
     return NULL;
@@ -92,9 +114,6 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
     tmnt_install_diagnostics();
-    const char *test_signal = getenv("TMNT_TEST_SIGNAL");
-    if (test_signal && test_signal[0] == '1')
-        raise(SIGSEGV);
     GameArguments args = { argc > 1 ? argv[1] : "game", argc > 2 ? argv[2] : "out/saves", 1 };
     pthread_attr_t attributes;
     pthread_t thread;
