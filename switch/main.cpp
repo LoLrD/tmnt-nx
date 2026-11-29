@@ -1,4 +1,4 @@
-// The Switch host: the applet's loop, the settings and folders under sdmc:/switch/shadow, the screen size; the game is
+// The Switch host: the applet's loop, the settings and folders under sdmc:/switch/tmnt, the screen size; the game is
 // described by app::kGame (game/src/common/game_info.cpp). BLACK-NX-PORT's switch/main.cpp with MVP's settings
 // (xbox_720p) and title mode check.
 #include <switch.h>
@@ -38,7 +38,7 @@ bool x86_g_tso = false;
 
 namespace {
 
-constexpr const char* kDir = "sdmc:/switch/shadow";
+constexpr const char* kDir = "sdmc:/switch/tmnt";
 
 std::atomic<uint32_t> g_surface_epoch{0};
 AppletOperationMode g_op_mode = AppletOperationMode_Handheld;  // the console's real mode
@@ -444,8 +444,8 @@ int main(int, char**) {
     host::PgoStart();
 
     if (!TitleMode()) {
-        Fatal("Shadow the Hedgehog needs title mode. Hold R while starting any installed game to open the homebrew menu, "
-              "then start Shadow the Hedgehog from there (not from the album).");
+        Fatal("TMNT needs title mode. Hold R while starting any installed game to open the homebrew menu, "
+              "then start TMNT from there (not from the album).");
         appletUnlockExit();
         return 1;
     }
@@ -459,8 +459,8 @@ int main(int, char**) {
 
     app::GameFiles game;
     if (!app::FindGame(game)) {
-        Fatal("Shadow the Hedgehog: the game files were not found (title ID 53450086). Copy default.xbe and its "
-              "folders, or the .iso, to sdmc:/switch/shadow/game.");
+        Fatal("TMNT: the game files were not found (title ID 4B4E001B). Copy default.xbe and its "
+              "folders, or the .iso, to sdmc:/switch/tmnt/game.");
         appletUnlockExit();
         return 1;
     }
@@ -473,7 +473,7 @@ int main(int, char**) {
     if (app::kGame.window) app::kGame.window(nwindowGetDefault());
     LOGI("app: booting the image");
     if (!kernel::Boot(std::move(game.xbe), IMAGE_XBE, game.dir.string(), (app::ExeDir() / "hdd").string())) {
-        Fatal("Shadow the Hedgehog could not start. See the log in sdmc:/switch/shadow/logs.");
+        Fatal("TMNT could not start. See the log in sdmc:/switch/tmnt/logs.");
         appletUnlockExit();
         return 1;
     }

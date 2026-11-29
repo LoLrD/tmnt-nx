@@ -42,7 +42,7 @@ if(EXISTS ${GEN}/x86_func_mapping.cpp)
         list(APPEND GEN_SOURCES ${GEN}/x86_recomp.${i}.cpp)
     endforeach()
 endif()
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/build_info.h CONTENT "#define SHADOW_NX_BUILD \"switch-0.5.0\"\n")
+file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/build_info.h CONTENT "#define SHADOW_NX_BUILD \"switch-0.1.0\"\n")
 # the time of each build, in the log's first line (which NRO ran)
 add_custom_target(build_stamp COMMAND ${CMAKE_COMMAND} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/build_stamp.h
     -P ${CMAKE_CURRENT_SOURCE_DIR}/stamp.cmake BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/build_stamp.h)
@@ -161,7 +161,7 @@ if(HAVE_GEN)
     endif()
 
     nx_generate_nacp(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/shadow.nacp
-        NAME "Shadow the Hedgehog (Xbox recomp)" AUTHOR "FurryLilManChild" VERSION "0.5.0")
+        NAME "TMNT (Xbox recomp)" AUTHOR "tmnt-nx" VERSION "0.1.0")
     set(ICON ${HOST}/icon.jpg)
     if(EXISTS ${ICON})
         nx_create_nro(shadow NACP ${CMAKE_CURRENT_BINARY_DIR}/shadow.nacp ICON ${ICON})

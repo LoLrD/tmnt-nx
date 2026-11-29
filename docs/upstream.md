@@ -25,3 +25,5 @@
 - `sdk/harness/reference_renderer.cpp` — `FindImage` берёт цвета текстур P8 из палитры стадии (`D3DDevice_SetPalette`), как это делают рендеры D3D12 и deko; раньше палитра не передавалась и индекс шёл яркостью без прозрачности.
 - `switch/CMakeLists.txt` — опция `TMNT_VULKAN` (по умолчанию выключена): без неё в сборку не входят `vulkan.cpp`, `imgui_impl_vulkan.cpp` и статическая линковка NVK; рендер один — deko3d.
 - `switch/deko_only.cpp` — наш файл: `gpu::CreateBackend` и `gpu::WaitGpuFrame` для сборки без Vulkan-рендера (в исходном дереве они живут в `vulkan.cpp`).
+- `switch/main.cpp`, `switch/game_files.cpp`, `switch/menu.cpp` — папка на карте `sdmc:/switch/tmnt`, имя игры в сообщениях и меню, идентификатор образа `4B4E001B` из сертификата нашего XBE (с идентификатором исходного дерева хост не принял бы игру).
+- `switch/CMakeLists.txt` — NACP: имя `TMNT (Xbox recomp)`, версия `0.1.0`; имена целей сборки оставлены как в исходном дереве.
