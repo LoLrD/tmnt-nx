@@ -1,0 +1,131 @@
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools.pipeline import ROOT
+from tools.prompts.draw import redraw
+from tools.prompts.textures import TARGETS, Target, archive_bytes, load, locate
+
+HEADER = ROOT / "game" / "src" / "game" / "prompts_data.h"
+PREVIEW = ROOT / "out" / "prompts" / "preview.png"
+PALETTE_BYTES = 256 * 4
+OWN_PALETTE_PIXELS = 128 * 32
+LINE = 24
+ZOOM = 3
+BACKDROP = (90, 90, 90, 255)
+
+
+@dataclass(frozen=True)
+class Patch:
+    file: str
+    offset: int
+    size: int
+    original_fnv: int
+    data: bytes
+
+
+def fnv1a(data: bytes) -> int:
+    value = 2166136261
+    for byte in data:
+        value = ((value ^ byte) * 16777619) & 0xFFFFFFFF
+    return value
+
+
+def read_archive(file: str, offset: int, size: int) -> bytes:
+    return archive_bytes(file)[offset : offset + size]
+
+
+def palette_of(target: Target) -> bytes:
+    return read_archive(target.archive, locate(target)[2], PALETTE_BYTES)
+
+
+def nearest(colour: tuple[int, int, int, int], palette: bytes) -> int:
+    def distance(index: int) -> int:
+        return sum((colour[channel] - palette[index * 4 + channel]) ** 2 for channel in range(4))
+
+    return min(range(len(palette) // 4), key=distance)
+
+
+def quantize(image: Image.Image, palette: bytes) -> bytes:
+    pixels = image.get_flattened_data()
+    index = {colour: nearest(colour, palette) for colour in set(pixels)}
+    return bytes(index[colour] for colour in pixels)
+
+
+def kept(target: Target) -> bytes:
+    offset, size, _ = locate(target)
+    original = read_archive(target.archive, offset, size)
+    before = load(target)
+    after = redraw(target, before)
+    drawn = quantize(after, palette_of(target))
+    same = [old == new for old, new in zip(before.get_flattened_data(), after.get_flattened_data())]
+    return bytes(old if keep else new for old, new, keep in zip(original, drawn, same)) + palette_of(target)
+
+
+def recoloured(target: Target) -> bytes:
+    reduced = redraw(target, load(target)).quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    return reduced.tobytes() + bytes(reduced.getpalette("RGBA")).ljust(PALETTE_BYTES, b"\0")
+
+
+def block(target: Target) -> bytes:
+    return recoloured(target) if target.width * target.height <= OWN_PALETTE_PIXELS else kept(target)
+
+
+def patch(target: Target) -> Patch:
+    offset, size, _ = locate(target)
+    original = read_archive(target.archive, offset, size + PALETTE_BYTES)
+    data = block(target)
+    changed = [index for index, (old, new) in enumerate(zip(original, data)) if old != new]
+    first, last = changed[0], changed[-1] + 1
+    return Patch(target.archive, offset + first, last - first, fnv1a(original[first:last]), data[first:last])
+
+
+def redrawn() -> list[Target]:
+    return [target for target in TARGETS if redraw(target, load(target)).tobytes() != load(target).tobytes()]
+
+
+def patches() -> list[Patch]:
+    return [patch(target) for target in redrawn()]
+
+
+def array(index: int, data: bytes) -> str:
+    lines = [", ".join(str(byte) for byte in data[start : start + LINE]) for start in range(0, len(data), LINE)]
+    return f"inline constexpr uint8_t kPrompt{index}[] = {{\n    " + ",\n    ".join(lines) + ",\n};\n"
+
+
+def render_header(found: list[Patch]) -> str:
+    arrays = "\n".join(array(index, item.data) for index, item in enumerate(found))
+    rows = "\n".join(f'    {{"{item.file}", 0x{item.offset:X}, {item.size}, 0x{item.original_fnv:08X}u, kPrompt{index}}},' for index, item in enumerate(found))
+    return f'#pragma once\n\n#include <cstdint>\n\n#include "kernel/read_patch.h"\n\nnamespace game {{\n\n{arrays}\ninline constexpr kernel::ReadPatch kPrompts[] = {{\n{rows}\n}};\n\n}}  // namespace game\n'
+
+
+def shown(target: Target) -> Image.Image:
+    data = block(target)
+    pixels, palette = data[:-PALETTE_BYTES], data[-PALETTE_BYTES:]
+    return Image.frombytes("RGBA", (target.width, target.height), b"".join(palette[index * 4 : index * 4 + 4] for index in pixels))
+
+
+def preview(path: Path) -> None:
+    pairs = [(load(target), shown(target)) for target in redrawn()]
+    zoom = [ZOOM if before.width <= 256 else 1 for before, _ in pairs]
+    page = Image.new("RGBA", (max(before.width * 2 * k + 8 for (before, _), k in zip(pairs, zoom)), sum(before.height * k + 8 for (before, _), k in zip(pairs, zoom))), BACKDROP)
+    top = 0
+    for (before, after), k in zip(pairs, zoom):
+        for column, picture in enumerate((before, after)):
+            page.alpha_composite(picture.resize((picture.width * k, picture.height * k), Image.NEAREST), (column * (before.width * k + 8), top))
+        top += before.height * k + 8
+    path.parent.mkdir(parents=True, exist_ok=True)
+    page.save(path)
+
+
+def main() -> None:
+    HEADER.write_text(render_header(patches()))
+    preview(PREVIEW)
+
+
+if __name__ == "__main__":
+    main()
