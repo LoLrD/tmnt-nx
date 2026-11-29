@@ -1,4 +1,5 @@
 #include "app/app.h"
+#include "game/prompts.h"
 
 const app::GameInfo app::kGame = {
     .title = L"Teenage Mutant Ninja Turtles",
@@ -12,7 +13,7 @@ const app::GameInfo app::kGame = {
     .options = {},
     .load = nullptr,
     .save = nullptr,
-    .init = nullptr,
+    .init = game::InstallPrompts,
     .loaded = nullptr,
     .window = nullptr,
     .message = nullptr,
