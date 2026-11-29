@@ -3,7 +3,7 @@ import time
 import pytest
 
 from tools.pipeline import GAME
-from tools.run import RUN_DIR, changed, clean, frames_in, run_game, snapshot, stop_reason
+from tools.run import RUN_DIR, RunResult, changed, clean, frames_in, played_to, run_game, snapshot, stop_reason
 
 
 @pytest.mark.game
@@ -69,3 +69,30 @@ def test_clean_can_keep_the_hard_disk(tmp_path):
 def test_clean_creates_a_missing_folder(tmp_path):
     clean(tmp_path / "run", keep_hdd=True)
     assert (tmp_path / "run").is_dir()
+
+
+def test_played_to_returns_a_run_that_reached_the_frame():
+    result = RunResult(None, 9000, "", None)
+    assert played_to(result, 9000) is result
+
+
+def test_played_to_names_the_frame_a_short_run_stopped_at():
+    with pytest.raises(SystemExit) as error:
+        played_to(RunResult(None, 8100, "", None), 9000)
+    assert "8100" in str(error.value)
+    assert "9000" in str(error.value)
+
+
+def test_played_to_names_the_reason_a_run_stopped():
+    with pytest.raises(SystemExit) as error:
+        played_to(RunResult(-6, 9500, "", "guest trap at 001330F5"), 9000)
+    assert "guest trap at 001330F5" in str(error.value)
+
+
+@pytest.mark.game
+def test_run_stops_as_soon_as_it_reaches_the_frame(headless):
+    started = time.monotonic()
+    result = run_game(60, until_frame=300)
+    assert time.monotonic() - started < 30
+    assert result.frames >= 300
+    assert result.stop is None

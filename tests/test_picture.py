@@ -7,13 +7,16 @@ from tools.data.afs import entries
 from tools.data.pitxd import images, to_rgba
 from tools.frames import frame_at, palette
 from tools.pipeline import ROOT
-from tools.run import run_game
+from tools.run import played_to, run_game
 
 LOGO_TEXTURE = ("TMNT.DAT", "title.txd", 2)
 LOGO_BOX = (140, 45, 510, 215)
 PRESS_START_TEXTURE = ("TMNTE.DAT", "titlel.txd", 0)
 PRESS_START_BOX = (200, 240, 430, 295)
-TITLE_FRAMES = range(5000, 6401, 50)
+TITLE_FRAMES = range(1000, 2401, 50)
+LOGO_FRAME = 1800
+TITLE_END = TITLE_FRAMES[-1] + 200
+SKIP_SCRIPT = ROOT / "tools" / "scripts" / "skip.pad"
 OPAQUE = 255
 
 
@@ -46,12 +49,12 @@ def test_colour_distance_is_zero_when_every_expected_colour_is_seen():
 
 @pytest.fixture(scope="module")
 def title(headless):
-    run_game(90, {"REF": "50"})
+    played_to(run_game(90, {"REF": "50"}, SKIP_SCRIPT, until_frame=TITLE_END), TITLE_END)
 
 
 @pytest.mark.game
 def test_title_logo_has_the_colours_of_its_texture(title):
-    assert colour_distance(palette(frame_at(6000), LOGO_BOX, 64), texture_palette(LOGO_TEXTURE, 8)) < 24
+    assert colour_distance(palette(frame_at(LOGO_FRAME), LOGO_BOX, 64), texture_palette(LOGO_TEXTURE, 8)) < 24
 
 
 @pytest.mark.game

@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from tools.pipeline import GAME, ROOT
 RUN_DIR = ROOT / "out" / "run"
 HEADLESS = ROOT / "build" / "mac" / "tmnt_headless"
 HDD = "hdd"
+POLL = 0.5
 FRAME = re.compile(r"renderer: frame (\d+)")
 ERROR = re.compile(r"^\[[^\]]*\] error: (.*)$", re.M)
 
@@ -60,10 +62,18 @@ def stop(process: subprocess.Popen) -> None:
         process.wait()
 
 
-def finish(process: subprocess.Popen, seconds: float) -> int | None:
+def reached(until_frame: int | None) -> bool:
+    return until_frame is not None and frames_in(read_log()) >= until_frame
+
+
+def finish(process: subprocess.Popen, seconds: float, until_frame: int | None = None) -> int | None:
+    deadline = time.monotonic() + seconds
     try:
-        return process.wait(timeout=seconds)
-    except subprocess.TimeoutExpired:
+        while time.monotonic() < deadline and not reached(until_frame):
+            try:
+                return process.wait(timeout=POLL)
+            except subprocess.TimeoutExpired:
+                continue
         return None
     finally:
         if process.poll() is None:
@@ -85,7 +95,7 @@ def script_env(script: Path | None) -> dict[str, str]:
     return {"SCRIPT": str(script.resolve())} if script else {}
 
 
-def run_game(seconds: float, env: dict[str, str] | None = None, script: Path | None = None, keep_hdd: bool = False) -> RunResult:
+def run_game(seconds: float, env: dict[str, str] | None = None, script: Path | None = None, keep_hdd: bool = False, until_frame: int | None = None) -> RunResult:
     if not HEADLESS.is_file():
         raise SystemExit(f"{HEADLESS} is missing: run bash tools/mac/build.sh")
     clean(RUN_DIR, keep_hdd)
@@ -94,12 +104,20 @@ def run_game(seconds: float, env: dict[str, str] | None = None, script: Path | N
         process = subprocess.Popen(
             [str(HEADLESS), str(GAME / "assets")], cwd=RUN_DIR, stdout=output, stderr=subprocess.STDOUT, env={**os.environ, **(env or {}), **script_env(script)}
         )
-        returncode = finish(process, seconds)
+        returncode = finish(process, seconds, until_frame)
     touched = changed(assets, snapshot(GAME / "assets"))
     if touched:
         raise SystemExit(f"the run changed the game files: {touched}")
     log = read_log()
     return RunResult(returncode, frames_in(log), log, stop_reason(returncode, log))
+
+
+def played_to(result: RunResult, frame: int) -> RunResult:
+    if result.stop:
+        raise SystemExit(f"the run stopped at frame {result.frames}: {result.stop}")
+    if result.frames < frame:
+        raise SystemExit(f"the run reached frame {result.frames} of {frame}: give it more seconds")
+    return result
 
 
 def main() -> None:
