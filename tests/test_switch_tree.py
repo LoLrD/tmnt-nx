@@ -22,3 +22,7 @@ def test_nacp_carries_our_name():
 def test_host_accepts_only_our_image():
     assert f'kSha1 = "{XBE_SHA1}"' in host_sources()
 
+
+def test_device_hook_holds_the_ports_lock():
+    hook = (ROOT / "game" / "src" / "game" / "hooks.cpp").read_text()
+    assert "lock(xapi::PortsLock())" in hook

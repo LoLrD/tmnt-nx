@@ -38,6 +38,10 @@ std::unordered_map<uint32_t, Handle> g_handles;
 
 }  // namespace
 
+namespace xapi {
+std::mutex& PortsLock() { return g_ports_lock; }
+}  // namespace xapi
+
 HLE_STDCALL(XMountUtilityDrive, 1) {
     CreateSymbolicLink("\\??\\Z:", "\\Device\\Harddisk0\\Partition5");
     return 1;
