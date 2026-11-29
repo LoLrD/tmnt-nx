@@ -27,3 +27,5 @@
 - `switch/deko_only.cpp` — наш файл: `gpu::CreateBackend` и `gpu::WaitGpuFrame` для сборки без Vulkan-рендера (в исходном дереве они живут в `vulkan.cpp`).
 - `switch/main.cpp`, `switch/game_files.cpp`, `switch/menu.cpp` — папка на карте `sdmc:/switch/tmnt`, имя игры в сообщениях и меню, идентификатор образа `4B4E001B` из сертификата нашего XBE (с идентификатором исходного дерева хост не принял бы игру).
 - `switch/CMakeLists.txt` — NACP: имя `TMNT (Xbox recomp)`, версия `0.1.0`; имена целей сборки оставлены как в исходном дереве.
+- `sdk/runtime/xdk/xapi.cpp` — `xapi::PortsLock()` отдаёт замок портов перехвату `XGetDevices` в `game/src/game/hooks.cpp`.
+- `switch/game_files.cpp` — образ принимается по идентификатору и SHA-1 нашего XBE (в исходном дереве — только по идентификатору).
