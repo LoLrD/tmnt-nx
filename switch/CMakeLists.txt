@@ -76,6 +76,13 @@ file(GLOB RUNTIME_SOURCES ${SDK}/runtime/*/*.cpp)
 list(FILTER RUNTIME_SOURCES EXCLUDE REGEX "/runtime/app/|/core/input\\.cpp$|/gpu/d3d12\\.cpp$|/audio/xaudio2\\.cpp$")
 file(GLOB GAME_HOST_SOURCES CONFIGURE_DEPENDS ${GAME}/*/*.cpp)
 file(GLOB SWITCH_SOURCES CONFIGURE_DEPENDS ${HOST}/*.cpp)
+option(TMNT_VULKAN "link the Vulkan renderer too (needs NVK in nvk_sdk)" OFF)
+if(TMNT_VULKAN)
+    list(FILTER SWITCH_SOURCES EXCLUDE REGEX "/deko_only\\.cpp$")
+else()
+    list(FILTER SWITCH_SOURCES EXCLUDE REGEX "/vulkan\\.cpp$")
+    list(FILTER IMGUI_SOURCES EXCLUDE REGEX "/imgui_impl_vulkan\\.cpp$")
+endif()
 set(HOST_SOURCES ${RUNTIME_SOURCES} ${GAME_HOST_SOURCES} ${SWITCH_SOURCES})
 
 set(HOST_INCLUDES ${HOST}/compat ${SDK}/harness/compat ${HOST} ${GAME} ${SDK}/runtime ${GEN} ${CMAKE_CURRENT_BINARY_DIR}
@@ -137,15 +144,21 @@ if(HAVE_GEN)
     list(FILTER NVK_ARCHIVES EXCLUDE REGEX "/lib(EGL|GL|GLESv1_CM|GLESv2|glapi)\\.a$")
     list(REMOVE_ITEM NVK_ARCHIVES ${NVK_SDK}/lib/libvulkan.a)
     file(GLOB NVK_RLIBS ${NVK_SDK}/lib/*.rlib)
-    target_link_libraries(shadow PRIVATE
-        tomlplusplus::tomlplusplus glslang glslang-default-resource-limits uamlib spirv_cross_glsl deko3d
-        -Wl,--allow-multiple-definition
-        -Wl,--start-group
-        ${NVK_SDK}/lib/libvulkan.a
-        ${NVK_ARCHIVES}
-        ${NVK_RLIBS}
-        zstd expat z nx stdc++ m pthread
-        -Wl,--end-group)
+    if(TMNT_VULKAN)
+        target_link_libraries(shadow PRIVATE
+            tomlplusplus::tomlplusplus glslang glslang-default-resource-limits uamlib spirv_cross_glsl deko3d
+            -Wl,--allow-multiple-definition
+            -Wl,--start-group
+            ${NVK_SDK}/lib/libvulkan.a
+            ${NVK_ARCHIVES}
+            ${NVK_RLIBS}
+            zstd expat z nx stdc++ m pthread
+            -Wl,--end-group)
+    else()
+        target_link_libraries(shadow PRIVATE
+            tomlplusplus::tomlplusplus glslang glslang-default-resource-limits uamlib spirv_cross_glsl deko3d
+            zstd z nx stdc++ m pthread)
+    endif()
 
     nx_generate_nacp(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/shadow.nacp
         NAME "Shadow the Hedgehog (Xbox recomp)" AUTHOR "FurryLilManChild" VERSION "0.5.0")
