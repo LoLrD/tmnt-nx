@@ -16,6 +16,7 @@
 #include <unistd.h>
 #endif
 
+#include "kernel/read_patch.h"
 #include "kernel/disc.h"
 #include "kernel/kernel.h"
 #include "kernel/exports.h"
@@ -731,6 +732,10 @@ static uint32_t Transfer(const Args& a, bool write, uint32_t pages) {
         if (done < chunk) break;
     }
     f->pos = pos + n;
+    if (!write)
+        ApplyReadPatches(f->xbox, pos, n, [&](uint32_t i) {
+            return static_cast<uint8_t*>(HostPtr(pages ? R32(pages + i / 0x1000 * 8) + i % 0x1000 : buf + i));
+        });
     // Shadow-nx, switch-test2 only (kLogReads): every read of the disc with a hash of what arrived, so the bytes the
     // game got on the Switch can be checked against the disc image itself (2026-11-16: Westopolis' ground and
     // surfaces missing past the first ramp, as if its streamed parts stg0100_NN.one never arrived or arrived wrong)
