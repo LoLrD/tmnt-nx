@@ -31,4 +31,4 @@
 - `switch/game_files.cpp` — образ принимается по идентификатору и SHA-1 нашего XBE (в исходном дереве — только по идентификатору).
 - `sdk/runtime/kernel/threads.cpp` — `ApplyPriority`: всё ниже обычного (включая −16) на Switch ложится в `0x3B`, как обычный: значения выше `0x3B` система отклоняет, и поток оставался бы на прежнем приоритете.
 - `switch/main.cpp` — ротация журналов сдвигает `tmnt.N.log` (в исходном дереве — `shadow.N.log`, и каждый запуск затирал наш журнал).
-- `sdk/runtime/kernel/read_patch.h`, `read_patch.cpp` — наши файлы: таблица подмен, накладываемых на прочитанное из файла (целиком покрытая чтением подмена с совпавшим FNV-1a исходных байт); `sdk/runtime/kernel/files.cpp` зовёт `ApplyReadPatches` в `Transfer` после чтения.
+- `sdk/runtime/kernel/read_patch.h`, `sdk/runtime/kernel/read_patch.cpp` — наши файлы: таблица подмен, накладываемых на прочитанное из файла (целиком покрытая чтением подмена с совпавшим FNV-1a исходных байт); `sdk/runtime/kernel/files.cpp` зовёт `ApplyReadPatches` в `Transfer` после чтения.
