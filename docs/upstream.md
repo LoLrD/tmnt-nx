@@ -29,4 +29,4 @@
 - `switch/CMakeLists.txt` — NACP: имя `TMNT (Xbox recomp)`, версия `0.1.0`; имена целей сборки оставлены как в исходном дереве.
 - `sdk/runtime/xdk/xapi.cpp` — `xapi::PortsLock()` отдаёт замок портов перехвату `XGetDevices` в `game/src/game/hooks.cpp`.
 - `switch/game_files.cpp` — образ принимается по идентификатору и SHA-1 нашего XBE (в исходном дереве — только по идентификатору).
-- `sdk/runtime/kernel/threads.cpp` — `ApplyPriority`: обычный приоритет гостевого потока на Switch — `0x39` вместо `0x3B`, чтобы приоритеты ниже обычного (−1, −2) попадали в разрешённый системой диапазон до `0x3B`.
+- `sdk/runtime/kernel/threads.cpp` — `ApplyPriority`: приоритеты ниже обычного (−1, −2) на Switch ложатся в `0x3B`, как обычный: значения `0x3C`–`0x3D` система отклоняет, и поток оставался бы на прежнем приоритете.
