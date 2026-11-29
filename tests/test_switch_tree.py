@@ -35,3 +35,12 @@ def test_log_rotation_keeps_our_log():
 def test_no_guest_priority_leaves_the_allowed_range():
     threads = (ROOT / "sdk" / "runtime" / "kernel" / "threads.cpp").read_text()
     assert "0x3F" not in threads[threads.index("void ApplyPriority") :]
+
+
+def test_buttons_follow_their_letters_by_default():
+    assert "bool g_buttons_by_name = true;" in (SWITCH / "main.cpp").read_text()
+
+
+def test_deploy_can_drop_the_saved_settings():
+    deploy = (ROOT / "tools" / "switch" / "deploy.sh").read_text()
+    assert 'reset-settings) ftp_curl -Q "DELE $SD_DIR/settings.toml" "$FTP_BASE/" > /dev/null ;;' in deploy

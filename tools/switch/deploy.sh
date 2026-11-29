@@ -32,9 +32,10 @@ get_logs() {
 }
 
 ftp_curl --max-time 5 -l "$FTP_BASE/" > /dev/null
-case "${1:?nro, game or logs}" in
+case "${1:?nro, game, logs or reset-settings}" in
     nro) ftp_put "$ROOT/out/switch/tmnt.nro" tmnt.nro ;;
     game) put_game ;;
     logs) get_logs ;;
-    *) echo "usage: deploy.sh nro|game|logs" >&2; exit 2 ;;
+    reset-settings) ftp_curl -Q "DELE $SD_DIR/settings.toml" "$FTP_BASE/" > /dev/null ;;
+    *) echo "usage: deploy.sh nro|game|logs|reset-settings" >&2; exit 2 ;;
 esac
