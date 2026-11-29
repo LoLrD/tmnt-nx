@@ -13,6 +13,7 @@ from tools.pipeline import GAME, ROOT
 
 RUN_DIR = ROOT / "out" / "run"
 HEADLESS = ROOT / "build" / "mac" / "tmnt_headless"
+HDD = "hdd"
 FRAME = re.compile(r"renderer: frame (\d+)")
 ERROR = re.compile(r"^\[[^\]]*\] error: (.*)$", re.M)
 
@@ -69,15 +70,25 @@ def finish(process: subprocess.Popen, seconds: float) -> int | None:
             stop(process)
 
 
+def clean(folder: Path, keep_hdd: bool) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    for entry in folder.iterdir():
+        if keep_hdd and entry.name == HDD:
+            continue
+        if entry.is_dir():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+
+
 def script_env(script: Path | None) -> dict[str, str]:
     return {"SCRIPT": str(script.resolve())} if script else {}
 
 
-def run_game(seconds: float, env: dict[str, str] | None = None, script: Path | None = None) -> RunResult:
+def run_game(seconds: float, env: dict[str, str] | None = None, script: Path | None = None, keep_hdd: bool = False) -> RunResult:
     if not HEADLESS.is_file():
         raise SystemExit(f"{HEADLESS} is missing: run bash tools/mac/build.sh")
-    shutil.rmtree(RUN_DIR, ignore_errors=True)
-    RUN_DIR.mkdir(parents=True)
+    clean(RUN_DIR, keep_hdd)
     assets = snapshot(GAME / "assets")
     with open(RUN_DIR / "run.out", "wb") as output:
         process = subprocess.Popen(

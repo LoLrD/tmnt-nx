@@ -3,7 +3,7 @@ import time
 import pytest
 
 from tools.pipeline import GAME
-from tools.run import RUN_DIR, changed, frames_in, run_game, snapshot, stop_reason
+from tools.run import RUN_DIR, changed, clean, frames_in, run_game, snapshot, stop_reason
 
 
 @pytest.mark.game
@@ -46,3 +46,26 @@ def test_changed_game_files_are_reported(tmp_path):
     before = snapshot(tmp_path)
     (tmp_path / "saves").mkdir()
     assert changed(before, snapshot(tmp_path)) == ["saves"]
+
+
+def test_clean_empties_the_folder(tmp_path):
+    (tmp_path / "hdd").mkdir()
+    (tmp_path / "hdd" / "save").write_text("x")
+    (tmp_path / "run.out").write_text("x")
+    clean(tmp_path, keep_hdd=False)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_clean_can_keep_the_hard_disk(tmp_path):
+    (tmp_path / "hdd").mkdir()
+    (tmp_path / "hdd" / "save").write_text("x")
+    (tmp_path / "cap").mkdir()
+    (tmp_path / "run.out").write_text("x")
+    clean(tmp_path, keep_hdd=True)
+    assert [path.name for path in tmp_path.iterdir()] == ["hdd"]
+    assert (tmp_path / "hdd" / "save").read_text() == "x"
+
+
+def test_clean_creates_a_missing_folder(tmp_path):
+    clean(tmp_path / "run", keep_hdd=True)
+    assert (tmp_path / "run").is_dir()
