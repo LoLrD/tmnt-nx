@@ -419,7 +419,7 @@ int main(int, char**) {
     std::filesystem::create_directories(std::filesystem::path(kDir) / "logs");
     // Shadow-nx: the last runs' logs kept (shadow.1.log the run before, up to shadow.5.log; prof.bin likewise), so a
     // test of several runs in one sitting loses none. The card's FAT renames nothing onto an existing file.
-    for (const char* stem : {"shadow", "prof"}) {
+    for (const char* stem : {"tmnt", "prof"}) {
         const char* ext = std::strcmp(stem, "prof") ? ".log" : ".bin";
         auto name = [&](int k) {
             return std::string(kDir) + "/logs/" + stem + (k ? "." + std::to_string(k) : std::string()) + ext;

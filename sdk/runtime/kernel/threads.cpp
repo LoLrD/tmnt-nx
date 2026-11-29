@@ -396,7 +396,7 @@ void ApplyPriority(Thread& t) {
     uint32_t h = t.host;
     if (!h) return;
     int p = t.priority;
-    u32 prio = p >= 16 ? 0x30 : p <= -16 ? 0x3F : u32(0x3B - std::clamp(p, 0, 2));
+    u32 prio = p >= 16 ? 0x30 : u32(0x3B - std::clamp(p, 0, 2));
     // Shadow-nx: switch-test3c put every guest thread at 0x3B with guest_one_core, on the theory that the loaders were
     // starved; they were not (test 5: the stalls were the stack leak). switch-test8 keeps the title's own priorities on
     // one core, as on the Xbox's one CPU: test 7 crashed with the loading job (boosted +2) and the title thread inside
