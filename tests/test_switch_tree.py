@@ -1,4 +1,4 @@
-from tools.pipeline import ROOT
+from tools.pipeline import ROOT, XBE_SHA1
 
 SWITCH = ROOT / "switch"
 
@@ -17,3 +17,8 @@ def test_nacp_carries_our_name():
     cmake = (SWITCH / "CMakeLists.txt").read_text()
     assert 'NAME "TMNT (Xbox recomp)"' in cmake
     assert "Shadow the Hedgehog" not in cmake
+
+
+def test_host_accepts_only_our_image():
+    assert f'kSha1 = "{XBE_SHA1}"' in host_sources()
+

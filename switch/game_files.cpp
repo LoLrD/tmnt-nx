@@ -20,6 +20,7 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr uint32_t kTitleId = 0x4B4E001Bu;
+constexpr const char* kSha1 = "282565341e71a65f29c947401b9ccef53ff48075";
 
 // the game's folder beside the program, and an assets folder in it (a copy of the Windows package's layout)
 std::vector<fs::path> AssetFolders() { return {ExeDir() / "game", ExeDir() / "game" / "assets"}; }
@@ -108,9 +109,9 @@ bool FindGame(GameFiles& game) {
                         std::unique_ptr<kernel::Disc> disc) {
         std::string sha = Sha1(xbe);
         const uint32_t title = ReadXbeTitleId(xbe);
-        const bool match = title == kTitleId;
+        const bool match = title == kTitleId && sha == kSha1;
         LOGR("Game: %s in %s, title %08X, sha1 %s%s", IMAGE_XBE, name.string().c_str(), title, sha.c_str(),
-             match ? ", accepted by title ID" : ", wrong title or invalid XBE");
+             match ? ", accepted" : ", not the image this build was made from");
         if (!match) return false;
         game = {assets, std::move(xbe)};
         kernel::MountDisc(std::move(disc));
@@ -145,7 +146,7 @@ bool FindGame(GameFiles& game) {
         xbe.clear();
         if (ReadHostFile(assets / IMAGE_XBE, xbe) && consider(assets, assets, std::move(xbe), nullptr)) return true;
     }
-    LOGE("game: no %s with title %08X in %s", IMAGE_XBE, kTitleId, (ExeDir() / "game").string().c_str());
+    LOGE("game: no %s with title %08X and sha1 %s in %s", IMAGE_XBE, kTitleId, kSha1, (ExeDir() / "game").string().c_str());
     return false;
 }
 
