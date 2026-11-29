@@ -1,6 +1,7 @@
 import pytest
 
 from tools.prompts.build import HEADER, PALETTE_BYTES, fnv1a, patches, read_archive, render_header
+from tools.prompts.layout import moves, stored
 from tools.prompts.textures import TARGETS, locate
 
 pytestmark = pytest.mark.game
@@ -30,3 +31,14 @@ def test_patches_change_something(found):
 
 def test_generated_header_matches_the_tool(found):
     assert HEADER.read_text() == render_header(found)
+
+
+def test_layout_moves_start_from_what_the_game_holds():
+    for move in moves():
+        assert stored(move) == move.was
+
+
+def test_layout_moves_stay_on_the_screen():
+    for move in moves():
+        x, y, width, height = move.now
+        assert -256 < x < 256 and -256 < y < 256 and 0 < width <= 32 and 0 < height <= 32

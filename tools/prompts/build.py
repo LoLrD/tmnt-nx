@@ -8,12 +8,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.pipeline import ROOT
 from tools.prompts.draw import redraw
+from tools.prompts.layout import Move, moves
 from tools.prompts.textures import TARGETS, Target, archive_bytes, load, locate
 
 HEADER = ROOT / "game" / "src" / "game" / "prompts_data.h"
 PREVIEW = ROOT / "out" / "prompts" / "preview.png"
 PALETTE_BYTES = 256 * 4
 OWN_PALETTE_PIXELS = 128 * 32
+SPARE = 16
 LINE = 24
 ZOOM = 3
 BACKDROP = (90, 90, 90, 255)
@@ -50,20 +52,40 @@ def nearest(colour: tuple[int, int, int, int], palette: bytes) -> int:
     return min(range(len(palette) // 4), key=distance)
 
 
-def quantize(image: Image.Image, palette: bytes) -> bytes:
-    pixels = image.get_flattened_data()
-    index = {colour: nearest(colour, palette) for colour in set(pixels)}
-    return bytes(index[colour] for colour in pixels)
+def colours_of(palette: bytes) -> list[tuple[int, ...]]:
+    return [tuple(palette[index * 4 : index * 4 + 4]) for index in range(len(palette) // 4)]
+
+
+def merges(palette: bytes) -> dict[int, int]:
+    colours = colours_of(palette)
+    pairs = sorted((sum((a - b) ** 2 for a, b in zip(colours[low], colours[high])), low, high) for low in range(len(colours)) for high in range(low + 1, len(colours)))
+    merged: dict[int, int] = {}
+    for _, low, high in pairs:
+        if len(merged) == SPARE:
+            break
+        if low not in merged and high not in merged and low not in merged.values() and high not in merged.values():
+            merged[high] = low
+    return merged
+
+
+def wanted(pixels: list[tuple[int, int, int, int]]) -> list[tuple[int, ...]]:
+    strip = Image.new("RGBA", (len(pixels), 1))
+    strip.putdata(pixels)
+    reduced = strip.quantize(SPARE, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+    return colours_of(bytes(reduced.getpalette("RGBA")))
 
 
 def kept(target: Target) -> bytes:
     offset, size, _ = locate(target)
     original = read_archive(target.archive, offset, size)
-    before = load(target)
-    after = redraw(target, before)
-    drawn = quantize(after, palette_of(target))
-    same = [old == new for old, new in zip(before.get_flattened_data(), after.get_flattened_data())]
-    return bytes(old if keep else new for old, new, keep in zip(original, drawn, same)) + palette_of(target)
+    before = load(target).get_flattened_data()
+    after = redraw(target, load(target)).get_flattened_data()
+    merged = merges(palette_of(target))
+    palette = bytearray(palette_of(target))
+    for slot, colour in zip(merged, wanted([new for old, new in zip(before, after) if old != new])):
+        palette[slot * 4 : slot * 4 + 4] = bytes(colour)
+    index = {colour: nearest(colour, palette) for colour in {new for old, new in zip(before, after) if old != new}}
+    return bytes(merged.get(byte, byte) if old == new else index[new] for byte, old, new in zip(original, before, after)) + bytes(palette)
 
 
 def recoloured(target: Target) -> bytes:
@@ -97,10 +119,19 @@ def array(index: int, data: bytes) -> str:
     return f"inline constexpr uint8_t kPrompt{index}[] = {{\n    " + ",\n    ".join(lines) + ",\n};\n"
 
 
+def numbers(values: tuple[int, int, int, int]) -> str:
+    return "{" + ", ".join(str(value) for value in values) + "}"
+
+
+def render_layout(found: list[Move]) -> str:
+    rows = "\n".join(f"    {{0x{item.address:X}, {numbers(item.was)}, {numbers(item.now)}}}," for item in found)
+    return f"inline constexpr LayoutMove kLayout[] = {{\n{rows}\n}};\n"
+
+
 def render_header(found: list[Patch]) -> str:
     arrays = "\n".join(array(index, item.data) for index, item in enumerate(found))
     rows = "\n".join(f'    {{"{item.file}", 0x{item.offset:X}, {item.size}, 0x{item.original_fnv:08X}u, kPrompt{index}}},' for index, item in enumerate(found))
-    return f'#pragma once\n\n#include <cstdint>\n\n#include "kernel/read_patch.h"\n\nnamespace game {{\n\n{arrays}\ninline constexpr kernel::ReadPatch kPrompts[] = {{\n{rows}\n}};\n\n}}  // namespace game\n'
+    return f'#pragma once\n\n#include <cstdint>\n\n#include "game/prompts.h"\n#include "kernel/read_patch.h"\n\nnamespace game {{\n\n{arrays}\ninline constexpr kernel::ReadPatch kPrompts[] = {{\n{rows}\n}};\n\n{render_layout(moves())}\n}}  // namespace game\n'
 
 
 def shown(target: Target) -> Image.Image:

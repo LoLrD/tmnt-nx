@@ -1,100 +1,127 @@
+import math
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.prompts.textures import Target
 
 FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
-SCALE = 8
-FACE = (236, 236, 236, 255)
-INK = (24, 24, 24, 255)
+WIDE_FONT = "/System/Library/Fonts/Supplemental/Arial Black.ttf"
+ART = Path(__file__).resolve().parent / "art"
+TILE = 256
+HALO = 5
+RIM = (232, 232, 232, 255)
+BADGE = (50, 50, 54, 255)
+FACE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
-PANEL = (0, 0, 0, 255)
-PANEL_EDGE = (0, 220, 0, 255)
-BODY = (58, 58, 58, 255)
-GRIP = (150, 150, 150, 255)
-SCREEN = (12, 12, 12, 255)
+GLOW = (0, 220, 0, 255)
 
-SELECT = {"menu": (381, 422), "oppad": (382, 422), "stage_sel": (394, 416)}
-SELECT_RADIUS = 13
+SELECT = (10, 13)
+POPUP = [(75, 147, 10, 12, "A"), (143, 147, 11, 13, "B")]
 BUBBLES = {
-    ("menu", 15): [(*SELECT["menu"], SELECT_RADIUS, "A")],
-    ("oppad", 18): [(*SELECT["oppad"], SELECT_RADIUS, "A")],
-    ("stage_sel", 17): [(*SELECT["stage_sel"], SELECT_RADIUS, "A")],
-    ("pause", 4): [(72, 148, 15, "A"), (143, 147, 14, "B")],
-    ("oppad", 0): [(72, 148, 15, "A"), (143, 147, 14, "B")],
-    ("option", 0): [(72, 148, 15, "A"), (143, 147, 14, "B")],
-    ("option", 14): [(23, 15, 13, "A")],
-    ("db_data", 1): [(24, 16, 15, "B")],
+    ("menu", 15): [(380, 421, 12, 15, "A")],
+    ("oppad", 18): [(382, 422, *SELECT, "A")],
+    ("stage_sel", 17): [(394, 416, *SELECT, "A")],
+    ("pause", 4): POPUP,
+    ("oppad", 0): POPUP,
+    ("option", 0): POPUP,
+    ("option", 14): [(23, 15, 10, 12, "A")],
+    ("db_data", 1): [(24, 16, 11, 14, "B")],
 }
-TRIGGERS = {("oppad", 9): 14, ("oppad", 14): 12}
-LABELS = {("oppad", 7): "ZL", ("oppad", 17): "ZR"}
-CONSOLE_PANEL = (266, 98, 462, 392)
+GLYPHS = {
+    ("oppad", 9): ("R", (64, 16), (12, 12)),
+    ("oppad", 14): ("L", (64, 16), (12, 12)),
+    ("oppad", 7): ("ZL", (32, 16), (27, 12)),
+    ("oppad", 17): ("ZR", (32, 16), (27, 12)),
+}
+CONSOLE_PANEL = (262, 96, 472, 394)
+CONSOLE_FRONT = (266, 120, 470, 239)
+CONSOLE_TOP = (266, 276, 470, 339)
 
 
 def key(target: Target) -> tuple[str, int]:
     return target.entry.removesuffix("_xbox.txd"), target.image
 
 
-def letter_tile(size: int, text: str, ink: tuple, height: float) -> Image.Image:
-    tile = Image.new("RGBA", (size * SCALE, size * SCALE), CLEAR)
-    font = ImageFont.truetype(FONT, int(size * SCALE * height))
-    ImageDraw.Draw(tile).text((size * SCALE / 2, size * SCALE / 2), text, font=font, fill=ink, anchor="mm")
-    return tile
+def inside(x: int, y: int, cx: int, cy: int, rx: float, ry: float) -> bool:
+    return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
 
 
-def bubble(image: Image.Image, x: int, y: int, radius: int, letter: str) -> None:
-    size = radius * 2
-    tile = Image.new("RGBA", (size * SCALE, size * SCALE), CLEAR)
+def outside(image: Image.Image, x: int, y: int, cx: int, cy: int, rx: int, ry: int) -> tuple[int, int, int, int]:
+    reach = math.hypot((x - cx) / rx, (y - cy) / ry) or 1
+    stretch = (1 + 2 / rx) / reach
+    across = min(max(round(cx + (x - cx) * stretch), 0), image.width - 1)
+    down = min(max(round(cy + (y - cy) * stretch), 0), image.height - 1)
+    return image.getpixel((across, down))
+
+
+def erase(image: Image.Image, cx: int, cy: int, rx: int, ry: int) -> None:
+    before = image.copy()
+    for y in range(max(0, cy - ry), min(image.height, cy + ry + 1)):
+        for x in range(cx - rx, cx + rx + 1):
+            if inside(x, y, cx, cy, rx + 0.5, ry + 0.5):
+                image.putpixel((x, y), outside(before, x, y, cx, cy, rx, ry))
+
+
+def badge(letter: str, size: tuple[int, int]) -> Image.Image:
+    tile = Image.new("RGBA", (TILE, TILE), CLEAR)
     pen = ImageDraw.Draw(tile)
-    pen.ellipse((0, 0, size * SCALE - 1, size * SCALE - 1), fill=INK)
-    pen.ellipse((SCALE, SCALE, (size - 1) * SCALE - 1, (size - 1) * SCALE - 1), fill=FACE)
-    tile.alpha_composite(letter_tile(size, letter, INK, 0.7))
-    small = tile.resize((size, size), Image.LANCZOS)
-    image.paste(small, (x - radius, y - radius), small.getchannel("A").point(lambda value: 255 if value > 96 else 0))
+    pen.ellipse((2, 2, TILE - 3, TILE - 3), fill=RIM)
+    pen.ellipse((24, 24, TILE - 25, TILE - 25), fill=BADGE)
+    pen.text((TILE / 2, TILE / 2), letter, font=ImageFont.truetype(FONT, 150), fill=FACE, anchor="mm")
+    return tile.resize(size, Image.LANCZOS)
 
 
-def keep_left(image: Image.Image, width: int) -> None:
-    image.paste(image.getpixel((image.width - 1, 0)), (width, 0, image.width, image.height))
+def bubble(image: Image.Image, cx: int, cy: int, rx: int, ry: int, letter: str) -> None:
+    erase(image, cx, cy, rx + 1, ry + 1)
+    image.alpha_composite(badge(letter, (2 * rx + 1, 2 * ry + 1)), (cx - rx, cy - ry))
 
 
-def label(image: Image.Image, text: str) -> None:
-    image.paste(CLEAR, (0, 0, image.width, image.height))
-    tile = Image.new("RGBA", (image.width * SCALE, image.height * SCALE), CLEAR)
-    font = ImageFont.truetype(FONT, int(image.width * SCALE * 0.62))
-    ImageDraw.Draw(tile).text((tile.width / 2, tile.height / 2), text, font=font, fill=FACE, anchor="mm")
-    small = tile.resize(image.size, Image.LANCZOS)
-    image.paste(small, (0, 0), small.getchannel("A").point(lambda value: 255 if value > 96 else 0))
+def glyphs(image: Image.Image, text: str, canvas: tuple[int, int], fitted: tuple[int, int]) -> None:
+    tile = Image.new("RGBA", (TILE * len(text), TILE), CLEAR)
+    ImageDraw.Draw(tile).text((tile.width / 2, TILE / 2), text, font=ImageFont.truetype(WIDE_FONT, 150), fill=FACE, anchor="mm")
+    word = tile.crop(tile.getbbox()).resize(fitted, Image.LANCZOS)
+    page = Image.new("RGBA", canvas, CLEAR)
+    page.alpha_composite(word, ((canvas[0] - fitted[0]) // 2, (canvas[1] - fitted[1]) // 2))
+    image.paste(page.resize(image.size, Image.LANCZOS), (0, 0))
 
 
-def joycon(pen: ImageDraw.ImageDraw, box: tuple[int, int, int, int], stick_high: bool) -> None:
+def is_backdrop(pixel: tuple[int, int, int, int]) -> bool:
+    red, green, blue, _ = pixel
+    return 60 < green < 200 and green > 1.6 * red and green > 1.6 * blue
+
+
+def backdrop(image: Image.Image, box: tuple[int, int, int, int]) -> None:
     left, top, right, bottom = box
-    pen.rounded_rectangle(box, radius=10, fill=GRIP, outline=INK)
-    middle = (left + right) // 2
-    stick = top + 22 if stick_high else top + 50
-    pad = top + 50 if stick_high else top + 22
-    pen.ellipse((middle - 7, stick - 7, middle + 7, stick + 7), fill=BODY, outline=INK)
-    for dx, dy in ((0, -6), (0, 6), (-6, 0), (6, 0)):
-        pen.ellipse((middle + dx - 2, pad + dy - 2, middle + dx + 2, pad + dy + 2), fill=BODY)
+    for y in range(top, bottom):
+        row = [image.getpixel((x, y)) for x in range(right, right + 9)]
+        plain = sorted(pixel for pixel in row if is_backdrop(pixel)) or sorted(row)
+        image.paste(plain[len(plain) // 2], (left, y, right, y + 1))
+
+
+def halo(shape: Image.Image) -> Image.Image:
+    alpha = shape.getchannel("A").point(lambda value: 255 if value > 40 else 0)
+    ring = ImageChops.subtract(alpha.filter(ImageFilter.MaxFilter(2 * HALO + 1)), alpha.filter(ImageFilter.MaxFilter(2 * HALO - 1)))
+    glow = Image.new("RGBA", shape.size, GLOW)
+    glow.putalpha(ring)
+    return glow
+
+
+def place(image: Image.Image, art: str, box: tuple[int, int, int, int]) -> None:
+    left, top, right, bottom = box
+    shape = Image.new("RGBA", (right - left + 4 * HALO, bottom - top + 4 * HALO), CLEAR)
+    shape.alpha_composite(Image.open(ART / art).resize((right - left, bottom - top), Image.LANCZOS), (2 * HALO, 2 * HALO))
+    image.alpha_composite(halo(shape), (left - 2 * HALO, top - 2 * HALO))
+    image.alpha_composite(shape, (left - 2 * HALO, top - 2 * HALO))
 
 
 def console(image: Image.Image) -> None:
-    pen = ImageDraw.Draw(image)
-    pen.rounded_rectangle(CONSOLE_PANEL, radius=14, fill=PANEL, outline=PANEL_EDGE, width=2)
-    left, top = CONSOLE_PANEL[0] + 12, CONSOLE_PANEL[1] + 44
-    joycon(pen, (left, top, left + 28, top + 100), True)
-    pen.rectangle((left + 28, top, left + 144, top + 100), fill=BODY, outline=INK)
-    pen.rectangle((left + 36, top + 8, left + 136, top + 92), fill=SCREEN)
-    joycon(pen, (left + 144, top, left + 172, top + 100), False)
-    edge = top + 176
-    pen.rounded_rectangle((left, edge, left + 172, edge + 22), radius=8, fill=BODY, outline=INK)
-    font = ImageFont.truetype(FONT, 13)
-    for x, text in ((left + 14, "ZL"), (left + 46, "L"), (left + 126, "R"), (left + 158, "ZR")):
-        pen.rounded_rectangle((x - 13, edge - 12, x + 13, edge + 2), radius=4, fill=GRIP, outline=INK)
-        pen.text((x, edge - 5), text, font=font, fill=INK, anchor="mm")
+    backdrop(image, CONSOLE_PANEL)
+    place(image, "switch_front.png", CONSOLE_FRONT)
+    place(image, "switch_top.png", CONSOLE_TOP)
 
 
 def redraw(target: Target, original: Image.Image) -> Image.Image:
@@ -102,10 +129,8 @@ def redraw(target: Target, original: Image.Image) -> Image.Image:
     name = key(target)
     if name == ("oppad", 18):
         console(image)
-    for x, y, radius, letter in BUBBLES.get(name, []):
-        bubble(image, x, y, radius, letter)
-    if name in TRIGGERS:
-        keep_left(image, TRIGGERS[name])
-    if name in LABELS:
-        label(image, LABELS[name])
+    for spot in BUBBLES.get(name, []):
+        bubble(image, *spot)
+    if name in GLYPHS:
+        glyphs(image, *GLYPHS[name])
     return image
