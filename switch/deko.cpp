@@ -1217,8 +1217,10 @@ Target* DekoBackend::EnsureTarget(const Surface& s, bool depth) {
     uint32_t data = mem::VirtualFromPhysical(s.data), gw, gh;
     SurfaceSize(s, gw, gh);
     uint64_t key = TargetMapKey(data, depth);
+    TextureDesc d;
+    const uint32_t bits = DescribeSurface(s, d) ? Format(d.format).bits : 0;
     auto it = targets_.find(key);
-    if (it != targets_.end() && it->second.gw == gw && it->second.gh == gh) {
+    if (it != targets_.end() && it->second.gw == gw && it->second.gh == gh && it->second.bits == bits) {
         it->second.used = presents_;
         memo = {s, &it->second};
         return &it->second;
@@ -1238,8 +1240,7 @@ Target* DekoBackend::EnsureTarget(const Surface& s, bool depth) {
     t.data = data;
     t.used = presents_;
     t.bytes = depth ? gw * gh * 4 : GuestPitch(gw) * gh;
-    TextureDesc d;
-    if (DescribeSurface(s, d)) t.bits = Format(d.format).bits;
+    t.bits = bits;
     t.epoch = DirtyEpoch(data);
     t.sig = MemSig(data, t.bytes);
     Target& ref = targets_[key];
