@@ -24,8 +24,8 @@ void Screen(uint32_t mode, uint32_t cursor, uint32_t second_pad, uint32_t shown)
 }
 
 bool Press(std::chrono::milliseconds held) {
-    game::NoteConfirm(false);
-    game::NoteConfirm(true);
+    game::NoteConfirm(0, false);
+    game::NoteConfirm(0, true);
     std::this_thread::sleep_for(held);
     return game::WantsSecondPlayer(kScreen);
 }
@@ -53,10 +53,15 @@ int main() {
     Screen(1, 0, 0, 1);
     if (!Press(kNow)) return 9;
     Rest();
+    game::NoteConfirm(0, false);
+    game::NoteConfirm(1, false);
+    game::NoteConfirm(1, true);
+    if (!game::WantsSecondPlayer(kScreen)) return 22;
+    Rest();
     if (game::ShownPlayers(1) != 2 || game::ShownPlayers(3) != 3) return 10;
     Screen(0, 1, 0, 1);
-    game::NoteConfirm(false);
-    game::NoteConfirm(true);
+    game::NoteConfirm(0, false);
+    game::NoteConfirm(0, true);
     game::OnPlayersScreen(kScreen);
     if (game::ShownPlayers(1) != 1) return 11;
     game::LeavePlayersScreen();

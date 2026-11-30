@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <iterator>
+#include <mutex>
 
 #include "core/log.h"
 #include "game/players.h"
@@ -66,11 +67,14 @@ bool SwapPrompt(const gpu::TextureDesc& d, const uint8_t* guest, std::vector<uin
 }
 
 void OnPad(int port, input::Pad& pad) {
+    static std::mutex lock;
     static uint8_t grip = 0;
     static int steady = 0;
     if (pad.sideways) StickToDpad(pad);
-    if (port != 0 || !pad.connected) return;
-    NoteConfirm(pad.analog[0] != 0);
+    if (!pad.connected) return;
+    NoteConfirm(port, pad.analog[0] != 0);
+    if (port != 0) return;
+    std::lock_guard guard(lock);
     if (pad.sideways != grip) {
         grip = pad.sideways;
         steady = 0;

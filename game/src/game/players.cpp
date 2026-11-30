@@ -16,8 +16,10 @@ constexpr uint32_t kShown = 0x08, kMenu = 0x14, kMode = 0x54, kClosing = 0x6C, k
 
 using Clock = std::chrono::steady_clock;
 
+constexpr int kPadPorts = 4;
+
 std::atomic<int64_t> g_pressed{0};
-bool g_down = false;
+std::atomic<bool> g_down[kPadPorts] = {};
 Clock::time_point g_quiet_until{};
 bool g_honest = false;
 Clock::time_point g_rejoined_until{};
@@ -43,9 +45,9 @@ bool FreshPress(Clock::time_point now) {
 
 }  // namespace
 
-void NoteConfirm(bool down) {
-    if (down && !g_down) g_pressed = Ticks(Clock::now());
-    g_down = down;
+void NoteConfirm(int port, bool down) {
+    const bool was = g_down[port].exchange(down);
+    if (down && !was) g_pressed = Ticks(Clock::now());
 }
 
 bool WantsSecondPlayer(uint32_t screen) {
