@@ -1,6 +1,7 @@
 #include "kernel/read_patch.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <string_view>
 #include <vector>
@@ -13,7 +14,7 @@ namespace {
 
 const ReadPatch* g_patches = nullptr;
 size_t g_count = 0;
-std::vector<bool> g_refused;
+std::vector<std::atomic<bool>> g_refused;
 
 bool SameFile(std::string_view path, std::string_view file) {
     const std::string_view name = path.substr(path.find_last_of("\\/") + 1);
@@ -32,8 +33,7 @@ uint32_t Fnv(const ReadPatch& patch, uint32_t start, const std::function<uint8_t
 }
 
 void Refuse(size_t index) {
-    if (g_refused[index]) return;
-    g_refused[index] = true;
+    if (g_refused[index].exchange(true)) return;
     LOGW("read patch %zu: %s at %llX holds other bytes, left as read", index, g_patches[index].file,
          (unsigned long long)g_patches[index].offset);
 }
@@ -43,7 +43,7 @@ void Refuse(size_t index) {
 void SetReadPatches(const ReadPatch* patches, size_t count) {
     g_patches = patches;
     g_count = count;
-    g_refused.assign(count, false);
+    g_refused = std::vector<std::atomic<bool>>(count);
 }
 
 void ApplyReadPatches(const std::string& path, uint64_t pos, uint32_t length,
