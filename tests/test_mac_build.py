@@ -2,7 +2,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-STAGE0 = "a0a3920"
+STAGE0 = "7f8d220"
 
 
 def test_headless_builds(headless):
@@ -19,7 +19,7 @@ def test_headless_without_a_game_folder_prints_usage(headless, tmp_path):
 def test_sdk_edits_are_listed():
     changed = subprocess.run(
         ["git", "diff", "--name-only", STAGE0, "--", "sdk/runtime", "sdk/harness", "switch"],
-        cwd=ROOT, capture_output=True, text=True,
+        cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout.split()
     notes = (ROOT / "docs" / "upstream.md").read_text()
     assert [path for path in changed if path not in notes] == []
