@@ -2,15 +2,14 @@ import math
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.prompts.textures import Target
 
-FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
-WIDE_FONT = "/System/Library/Fonts/Supplemental/Arial Black.ttf"
 ART = Path(__file__).resolve().parent / "art"
+LETTERS = ART / "letters"
 TILE = 256
 HALO = 5
 RIM = (232, 232, 232, 255)
@@ -84,12 +83,16 @@ def erase(image: Image.Image, cx: int, cy: int, rx: int, ry: int) -> None:
                 image.putpixel((x, y), outside(before, x, y, cx, cy, rx, ry))
 
 
+def lettering(kind: str, text: str) -> Image.Image:
+    return Image.open(LETTERS / f"{kind}_{text}.png")
+
+
 def badge(letter: str, size: tuple[int, int]) -> Image.Image:
     tile = Image.new("RGBA", (TILE, TILE), CLEAR)
     pen = ImageDraw.Draw(tile)
     pen.ellipse((2, 2, TILE - 3, TILE - 3), fill=RIM)
     pen.ellipse((24, 24, TILE - 25, TILE - 25), fill=BADGE)
-    pen.text((TILE / 2, TILE / 2), letter, font=ImageFont.truetype(FONT, 150), fill=FACE, anchor="mm")
+    pen.bitmap((0, 0), lettering("badge", letter), fill=FACE)
     return tile.resize(size, Image.LANCZOS)
 
 
@@ -116,7 +119,7 @@ def bubble(image: Image.Image, cx: int, cy: int, rx: int, ry: int, letter: str, 
 
 def glyphs(image: Image.Image, text: str, canvas: tuple[int, int], fitted: tuple[int, int]) -> None:
     tile = Image.new("RGBA", (TILE * len(text), TILE), CLEAR)
-    ImageDraw.Draw(tile).text((tile.width / 2, TILE / 2), text, font=ImageFont.truetype(WIDE_FONT, 150), fill=FACE, anchor="mm")
+    ImageDraw.Draw(tile).bitmap((0, 0), lettering("word", text), fill=FACE)
     word = tile.crop(tile.getbbox()).resize(fitted, Image.LANCZOS)
     page = Image.new("RGBA", canvas, CLEAR)
     page.alpha_composite(word, ((canvas[0] - fitted[0]) // 2, (canvas[1] - fitted[1]) // 2))
