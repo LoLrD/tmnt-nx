@@ -16,10 +16,10 @@
 #include <unistd.h>
 #endif
 
-#include "kernel/read_patch.h"
 #include "kernel/disc.h"
 #include "kernel/kernel.h"
 #include "kernel/exports.h"
+#include "kernel/read_patch.h"
 
 namespace fs = std::filesystem;
 
