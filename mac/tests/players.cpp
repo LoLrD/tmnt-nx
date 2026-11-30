@@ -63,13 +63,17 @@ int main() {
     if (game::ShownPlayers(1) != 2) return 12;
     Rest();
     if (game::SkipReconnectPrompt(0)) return 13;
-    if (game::SkipReconnectPrompt(1)) return 14;
+    if (!game::SkipReconnectPrompt(1) || game::PlayingAlone() != true) return 14;
     setenv("PLAYERS", "2", 1);
-    if (!game::SkipReconnectPrompt(1) || !game::SkipReconnectPrompt(1)) return 15;
-    unsetenv("PLAYERS");
-    if (!game::SkipReconnectPrompt(1)) return 16;
+    if (!game::SkipReconnectPrompt(1) || game::PlayingAlone() != true) return 15;
     Rest();
-    if (game::SkipReconnectPrompt(1)) return 17;
+    if (!game::SkipReconnectPrompt(1) || game::PlayingAlone()) return 16;
+    unsetenv("PLAYERS");
+    Screen(0, 0, 0, 1);
+    Rest();
+    if (!game::SkipReconnectPrompt(1) || !game::PlayingAlone()) return 17;
+    game::OnPlayersScreen(kScreen);
+    if (game::PlayingAlone()) return 18;
     std::puts("ok");
     return 0;
 }

@@ -21,6 +21,8 @@ bool g_down = false;
 Clock::time_point g_quiet_until{};
 bool g_honest = false;
 Clock::time_point g_rejoined_until{};
+Clock::time_point g_last_drop{};
+bool g_alone = false;
 
 int64_t Ticks(Clock::time_point at) { return at.time_since_epoch().count(); }
 
@@ -55,6 +57,7 @@ bool WantsSecondPlayer(uint32_t screen) {
 }
 
 void OnPlayersScreen(uint32_t screen) {
+    if (Active(screen)) g_alone = false;
     if (WantsSecondPlayer(screen)) g_honest = app::RequestPlayers(2) < 2;
 }
 
@@ -65,10 +68,15 @@ uint32_t ShownPlayers(uint32_t connected) { return g_honest ? connected : std::m
 bool SkipReconnectPrompt(uint32_t player) {
     if (!player) return false;
     const Clock::time_point now = Clock::now();
-    if (now < g_rejoined_until) return true;
-    if (app::RequestPlayers(int(player) + 1) <= int(player)) return false;
-    g_rejoined_until = now + kQuiet;
+    const bool new_drop = now - g_last_drop > kDropGap;
+    g_last_drop = now;
+    if (new_drop) g_alone = false;
+    if (g_alone || now < g_rejoined_until) return true;
+    g_alone = app::RequestPlayers(1) <= int(player);
+    if (!g_alone) g_rejoined_until = now + kQuiet;
     return true;
 }
+
+bool PlayingAlone() { return g_alone; }
 
 }  // namespace game
