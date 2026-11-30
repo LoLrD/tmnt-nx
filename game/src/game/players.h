@@ -1,10 +1,12 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 
 namespace game {
 
-constexpr uint32_t kFreshPolls = 4;
+inline constexpr std::chrono::milliseconds kFresh{150};
+inline constexpr std::chrono::milliseconds kQuiet{1500};
 
 void NoteConfirm(bool down);
 bool WantsSecondPlayer(uint32_t screen);

@@ -1,6 +1,7 @@
 #include "game/players.h"
 
 #include <atomic>
+#include <chrono>
 
 #include "app/app.h"
 #include "kernel/kernel.h"
@@ -12,9 +13,13 @@ namespace {
 constexpr uint32_t kPads = 0x002B9810, kPadSize = 0x8C, kPorts = 4;
 constexpr uint32_t kShown = 0x08, kMenu = 0x14, kMode = 0x54, kClosing = 0x6C, kReady = 0x74, kCursor = 0x0C;
 
-std::atomic<uint32_t> g_polls{0};
-std::atomic<uint32_t> g_pressed{0};
+using Clock = std::chrono::steady_clock;
+
+std::atomic<int64_t> g_pressed{0};
 bool g_down = false;
+Clock::time_point g_quiet_until{};
+
+int64_t Ticks(Clock::time_point at) { return at.time_since_epoch().count(); }
 
 uint32_t Connected() {
     uint32_t count = 0;
@@ -26,22 +31,24 @@ bool Active(uint32_t screen) {
     return !kernel::R32(screen + kClosing) && kernel::R32(screen + kShown) && kernel::R32(screen + kReady);
 }
 
-bool FreshPress() {
-    const uint32_t pressed = g_pressed.exchange(0);
-    return pressed && g_polls - pressed <= kFreshPolls;
+bool FreshPress(Clock::time_point now) {
+    const int64_t pressed = g_pressed.exchange(0);
+    return pressed && now - Clock::time_point(Clock::duration(pressed)) <= kFresh;
 }
 
 }  // namespace
 
 void NoteConfirm(bool down) {
-    const uint32_t poll = ++g_polls;
-    if (down && !g_down) g_pressed = poll;
+    if (down && !g_down) g_pressed = Ticks(Clock::now());
     g_down = down;
 }
 
 bool WantsSecondPlayer(uint32_t screen) {
-    if (!Active(screen) || !FreshPress() || Connected() >= 2) return false;
-    return kernel::R32(kernel::R32(screen + kMenu) + kCursor) == (kernel::R32(screen + kMode) ? 0u : 1u);
+    const Clock::time_point now = Clock::now();
+    if (!Active(screen) || !FreshPress(now) || now < g_quiet_until || Connected() >= 2) return false;
+    if (kernel::R32(kernel::R32(screen + kMenu) + kCursor) != (kernel::R32(screen + kMode) ? 0u : 1u)) return false;
+    g_quiet_until = now + kQuiet;
+    return true;
 }
 
 void OnPlayersScreen(uint32_t screen) {

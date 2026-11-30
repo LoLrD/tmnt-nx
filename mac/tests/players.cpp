@@ -1,4 +1,6 @@
+#include <chrono>
 #include <cstdio>
+#include <thread>
 
 #include "game/players.h"
 #include "kernel/kernel.h"
@@ -20,30 +22,35 @@ void Screen(uint32_t mode, uint32_t cursor, uint32_t second_pad, uint32_t shown)
     kernel::W32(kPads + kPadSize, second_pad);
 }
 
-bool Press(int held_polls) {
+bool Press(std::chrono::milliseconds held) {
     game::NoteConfirm(false);
     game::NoteConfirm(true);
-    for (int i = 0; i < held_polls; i++) game::NoteConfirm(true);
+    std::this_thread::sleep_for(held);
     return game::WantsSecondPlayer(kScreen);
 }
+
+void Rest() { std::this_thread::sleep_for(game::kQuiet + std::chrono::milliseconds(50)); }
 
 }  // namespace
 
 int main() {
     if (!mem::Init() || !mem::Commit(0x002B9000, 0x1000) || !mem::Commit(kScreen, 0x1000)) return 1;
     kernel::g_base = mem::Base();
+    constexpr std::chrono::milliseconds kNow{0};
     Screen(0, 1, 0, 1);
-    if (!Press(0)) return 2;
+    if (!Press(kNow)) return 2;
     if (game::WantsSecondPlayer(kScreen)) return 3;
-    if (Press(game::kFreshPolls + 1)) return 4;
+    if (Press(kNow)) return 4;
+    Rest();
+    if (Press(game::kFresh + std::chrono::milliseconds(50))) return 5;
     Screen(0, 0, 0, 1);
-    if (Press(0)) return 5;
+    if (Press(kNow)) return 6;
     Screen(0, 1, 7, 1);
-    if (Press(0)) return 6;
+    if (Press(kNow)) return 7;
     Screen(0, 1, 0, 0);
-    if (Press(0)) return 7;
+    if (Press(kNow)) return 8;
     Screen(1, 0, 0, 1);
-    if (!Press(0)) return 8;
+    if (!Press(kNow)) return 9;
     std::puts("ok");
     return 0;
 }
