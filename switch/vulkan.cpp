@@ -2378,7 +2378,7 @@ VkImageView VulkanBackend::BindGuestTexture(const State& s, int stage, const Tex
     if (t.frame != presents_ + 1 || !same || t.palette != palette.hash) {
         t.frame = presents_ + 1;
         t.palette = palette.hash;
-        uint64_t sig = MemSig(d.data, TotalSize(d)) ^ DirtyEpoch(d.data) ^ palette.hash;
+        uint64_t sig = MemSig(d.data, TotalSize(d)) ^ DirtyEpoch(d.data) ^ palette.hash ^ TextureVariantKey(d);
         if (sig != t.sig || !same) {
             t.sig = sig;
             UploadTexture(t, d, fi, static_cast<const uint8_t*>(kernel::HostPtr(d.data)), palette.va ? palette.colours : nullptr);

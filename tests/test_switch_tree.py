@@ -133,3 +133,8 @@ def test_player_one_never_unplugs():
     source = (SWITCH / "input.cpp").read_text()
     poll = source[source.index("Pad Poll(int port) {") :]
     assert "if (port == 0) p.connected = true;" in poll[: poll.index("menu::OnPad")]
+
+
+def test_every_renderer_keeps_a_texture_under_the_prompt_variant():
+    for renderer in ("deko.cpp", "vulkan.cpp"):
+        assert "TextureVariantKey(d)" in (SWITCH / renderer).read_text(), renderer

@@ -45,7 +45,7 @@
 - `switch/input.cpp` — `ReadSingle` сообщает сторону Joy-Con, лицевые кнопки кладёт по местам кнопок Switch (справа — Xbox A, снизу — B, сверху — X, слева — Y) и раскладывает плечи и торец по действиям TMNT: SL — левый курок (рывок), SR — белая (спецприём), L/R на торце — правый курок (удары в воздухе), ZL/ZR — чёрная (смена сюрикена).
 - `sdk/harness/pad_script.cpp` — кнопки `SW`/`SWR`: первый игрок держит левый или правый Joy-Con боком.
 - `sdk/runtime/gpu/texture.h`, `sdk/runtime/gpu/texture.cpp` — подмена текстур игрой: `DecodeLevel` для уровня 0 сначала спрашивает зарегистрированную игрой функцию (`SetTextureSwap`); `TextureVariant` — какой набор картинок игра хочет сейчас.
-- `switch/deko.cpp`, `sdk/harness/reference_renderer.cpp` — вариант картинок входит в подпись (ключ) переведённой текстуры: смена варианта видна на следующем кадре.
+- `switch/deko.cpp`, `switch/vulkan.cpp`, `sdk/harness/reference_renderer.cpp` — вариант картинок входит в подпись (ключ) переведённой текстуры: смена варианта видна на следующем кадре.
 - `sdk/runtime/app/app.h`, `switch/main.cpp` — `app::RequestPlayers`: игра ждёт второго игрока, на Switch открывается системный экран контроллеров.
 - `switch/input.cpp`, `switch/menu.cpp` — `ShowControllers` принимает наименьшее число игроков (меню порта — 1, игра — 2).
 - `switch/menu.cpp`, `switch/input.cpp` — меню порта открывается и с одиночного Joy-Con боком («+» или «−» вместе с нажатием стика) и вторым игроком; на Joy-Con боком в меню ходит стик, подтверждает нижняя кнопка, назад — правая (`PortButtons`).
