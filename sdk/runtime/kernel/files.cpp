@@ -764,6 +764,7 @@ static uint32_t Transfer(const Args& a, bool write, uint32_t pages) {
         LOGD("%s %s at %llX: %u of %u to %08X, fnv %08X, %.1f ms%s", write ? "write" : "read", f->xbox.c_str(),
              (unsigned long long)pos, n, len, buf, hash, ms, cached ? " (memory)" : "");
     }
+    if (write && !logx::kVerbose) LOGR("write %s at %llX: %u of %u", f->xbox.c_str(), (unsigned long long)pos, n, len);
     if (write && n < len) return Finish(*f, 0xC000007F, n, event, apc, apc_ctx, iosb);  // disk full
     if (!write && len && !n) return Finish(*f, kEndOfFile, 0, event, apc, apc_ctx, iosb);
     return Finish(*f, kSuccess, n, event, apc, apc_ctx, iosb);

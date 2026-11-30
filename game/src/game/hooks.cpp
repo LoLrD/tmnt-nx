@@ -1,5 +1,6 @@
 #include <mutex>
 
+#include "core/log.h"
 #include "xdk/hle.h"
 #include "xdk/layout.h"
 
@@ -17,4 +18,11 @@ X86_FUNC(sub_001CDB6D) {
     W32(record + XDK_XPP_Changed, ctx.eax);
     W32(record + XDK_XPP_Previous, 0);
     ctx.eax = 0;
+}
+
+X86_EXTERN_FUNC(__imp__sub_00024460);
+X86_FUNC(sub_00024460) {
+    static constexpr const char* kModes[] = {"start check", "in game", "menu save", "menu load"};
+    LOGR("save: %s", kModes[ctx.eax & 3]);
+    __imp__sub_00024460(ctx, base);
 }
