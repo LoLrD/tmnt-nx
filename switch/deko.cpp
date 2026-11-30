@@ -1609,6 +1609,9 @@ uint32_t DekoBackend::BindTexture(const State& s, int stage, DrawTextures& stage
     auto tit = targets_.find(TargetMapKey(d.data, fi.depth));
     // other pixels than the target's: the title freed it and a texture is at this address now
     bool target = tit != targets_.end() && tit->second.gw == d.width && tit->second.gh == d.height && tit->second.bits == fi.bits;
+    if (tit != targets_.end() && !target)
+        LOG_FIRSTR(16, "deko3d: texture %08X (%ux%u, %u bits) at a target's address (%ux%u, %u bits), read as a texture",
+                   d.data, d.width, d.height, unsigned(fi.bits), tit->second.gw, tit->second.gh, tit->second.bits);
     if (target && !d.cube && d.depth == 1 && !fi.compressed)
         return BindTargetTexture(s, stage, d, tit->second, true, stages);
     return BindGuestTexture(s, stage, d, fi, stages);

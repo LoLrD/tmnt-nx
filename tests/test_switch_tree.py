@@ -65,3 +65,8 @@ def test_a_saved_layout_by_position_is_not_read_as_ours():
     main = (SWITCH / "main.cpp").read_text()
     assert 't["buttons_by_letter"]' in main
     assert '"buttons_by_name"' not in main
+
+
+def test_a_texture_left_at_a_freed_target_is_logged():
+    deko = (SWITCH / "deko.cpp").read_text()
+    assert 'LOG_FIRSTR(16, "deko3d: texture %08X' in deko
