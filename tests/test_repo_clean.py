@@ -14,6 +14,7 @@ MUST_BE_IGNORED = (
     "build/tools/xbe_recomp",
     "out/logs/recomp.txt",
     "xbox_kernel.log",
+    "tools/switch/credentials.env",
 )
 
 

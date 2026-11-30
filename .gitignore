@@ -43,3 +43,6 @@ __pycache__/
 /third_party/
 .DS_Store
 /game/assets
+
+# console address and FTP login for tools/switch/deploy.sh
+tools/switch/credentials.env

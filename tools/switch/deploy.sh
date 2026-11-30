@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-CONSOLE_ENV="${CONSOLE_ENV:-$HOME/work/nier-nx/tools/console-test/credentials.env}"
+CONSOLE_ENV="${CONSOLE_ENV:-$ROOT/tools/switch/credentials.env}"
 while IFS='=' read -r key value; do
     case "$key" in SWITCH_IP|FTP_PORT|FTP_USER|FTP_PASS) export "$key=$value" ;; esac
 done < "$CONSOLE_ENV"
