@@ -59,3 +59,9 @@ def test_confirming_the_grey_two_player_item_asks_for_a_pad(headless, tmp_path):
     result = subprocess.run([str(headless.parent / "tmnt_players")], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.strip() == "ok"
+
+
+def test_a_new_profile_saves_on_its_own(headless, tmp_path):
+    result = subprocess.run([str(headless.parent / "tmnt_defaults")], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == "ok"

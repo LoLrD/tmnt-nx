@@ -34,7 +34,7 @@ target_include_directories(tmnt_host PRIVATE ${HOST_INCLUDES})
 target_compile_options(tmnt_host PRIVATE -O1 -g ${HOST_OPTIONS})
 target_compile_definitions(tmnt_host PRIVATE ${HOST_DEFINITIONS})
 
-foreach(target tmnt_headless tmnt_memory_pages tmnt_read_patch tmnt_save_file tmnt_texture_swap tmnt_sideways tmnt_players)
+foreach(target tmnt_headless tmnt_memory_pages tmnt_read_patch tmnt_save_file tmnt_texture_swap tmnt_sideways tmnt_players tmnt_defaults)
     add_executable(${target} EXCLUDE_FROM_ALL $<TARGET_OBJECTS:tmnt_host> $<TARGET_OBJECTS:tmnt_generated>)
     target_include_directories(${target} PRIVATE ${HOST_INCLUDES})
     target_compile_options(${target} PRIVATE -O1 -g ${HOST_OPTIONS})
@@ -47,3 +47,4 @@ target_sources(tmnt_save_file PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/save_fil
 target_sources(tmnt_texture_swap PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/texture_swap.cpp)
 target_sources(tmnt_sideways PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/sideways.cpp)
 target_sources(tmnt_players PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/players.cpp)
+target_sources(tmnt_defaults PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/defaults.cpp)

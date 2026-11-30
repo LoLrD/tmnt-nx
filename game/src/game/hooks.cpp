@@ -33,3 +33,11 @@ X86_FUNC(sub_000DF890) {
     game::OnPlayersScreen(R32(ctx.esp + 4));
     __imp__sub_000DF890(ctx, base);
 }
+
+X86_EXTERN_FUNC(__imp__sub_00037FF0);
+X86_FUNC(sub_00037FF0) {
+    constexpr uint32_t kFlags = 0xB4, kAutoSave = 1;
+    const uint32_t options = R32(ctx.esp + 4);
+    __imp__sub_00037FF0(ctx, base);
+    W32(options + kFlags, R32(options + kFlags) | kAutoSave);
+}
