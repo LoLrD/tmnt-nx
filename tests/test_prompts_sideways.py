@@ -1,0 +1,46 @@
+from collections import Counter
+
+import pytest
+
+from tools.prompts.build import SIDEWAYS_HEADER, guest_indices, histogram_key, render_sideways, sideways_entries
+from tools.prompts.draw import redraw
+from tools.prompts.textures import TARGETS, load
+
+pytestmark = pytest.mark.game
+
+
+@pytest.fixture(scope="module")
+def entries():
+    return sideways_entries()
+
+
+def test_every_sideways_key_is_our_letters_texture(entries):
+    keys = {(target.width, target.height, histogram_key(guest_indices(target))) for target in TARGETS}
+    assert all((entry.width, entry.height, entry.key) in keys for entry in entries)
+
+
+def test_sideways_indices_stay_inside_the_palette(entries):
+    for entry in entries:
+        assert len(entry.indices) == entry.width * entry.height
+        assert max(entry.indices) < len(entry.palette)
+
+
+def test_one_picture_per_key_and_side(entries):
+    seen = Counter((entry.width, entry.height, entry.key, side) for entry in entries for side in (1, 2) if entry.sides & side)
+    assert max(seen.values()) == 1
+
+
+def test_both_sides_cover_every_redrawn_target(entries):
+    for target in TARGETS:
+        if all(redraw(target, load(target), side).tobytes() == load(target).tobytes() for side in (1, 2)):
+            continue
+        key = histogram_key(guest_indices(target))
+        sides = 0
+        for entry in entries:
+            if (entry.width, entry.height, entry.key) == (target.width, target.height, key):
+                sides |= entry.sides
+        assert sides == 3, target
+
+
+def test_sideways_header_matches_the_tool(entries):
+    assert SIDEWAYS_HEADER.read_text() == render_sideways(entries)

@@ -19,6 +19,10 @@ FACE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 GLOW = (0, 220, 0, 255)
 INK = (0, 0, 0, 255)
+DIM = (120, 120, 126, 255)
+DIAMOND = {"A": (0, 1), "B": (1, 0), "X": (-1, 0), "Y": (0, -1)}
+SPREAD = 58
+DOT = 27
 
 SELECT = (10, 13)
 POPUP = [(75, 147, 10, 12, "A"), (143, 147, 11, 13, "B")]
@@ -35,6 +39,13 @@ BUBBLES = {
 CHOICES = {("chrsel_sl", 10), ("chrsel_sl", 12)}
 CHOICE_OLD = [(68, 138, 91, 165), (136, 138, 159, 166)]
 CHOICE = [(78, 151, 10, 12, "A"), (147, 151, 10, 12, "B")]
+SIDE_LETTERS = {("oppad", 3): "Y", ("oppad", 5): "X", ("oppad", 20): "B", ("oppad", 22): "A"}
+SIDE_GLYPHS = {
+    ("oppad", 14): ("SL", "SL", (64, 16), (27, 12)),
+    ("oppad", 9): ("L", "R", (64, 16), (12, 12)),
+    ("oppad", 7): ("SR", "SR", (32, 16), (27, 12)),
+    ("oppad", 17): ("ZL", "ZR", (32, 16), (27, 12)),
+}
 GLYPHS = {
     ("oppad", 9): ("R", (64, 16), (12, 12)),
     ("oppad", 14): ("L", (64, 16), (12, 12)),
@@ -79,9 +90,24 @@ def badge(letter: str, size: tuple[int, int]) -> Image.Image:
     return tile.resize(size, Image.LANCZOS)
 
 
-def bubble(image: Image.Image, cx: int, cy: int, rx: int, ry: int, letter: str, left: int = 0) -> None:
+def diamond(letter: str, size: tuple[int, int]) -> Image.Image:
+    tile = Image.new("RGBA", (TILE, TILE), CLEAR)
+    pen = ImageDraw.Draw(tile)
+    pen.ellipse((2, 2, TILE - 3, TILE - 3), fill=RIM)
+    pen.ellipse((24, 24, TILE - 25, TILE - 25), fill=BADGE)
+    for name, (across, down) in DIAMOND.items():
+        x, y = TILE / 2 + across * SPREAD, TILE / 2 + down * SPREAD
+        pen.ellipse((x - DOT, y - DOT, x + DOT, y + DOT), fill=FACE if name == letter else DIM)
+    return tile.resize(size, Image.LANCZOS)
+
+
+def mark(letter: str, size: tuple[int, int], side: int) -> Image.Image:
+    return diamond(letter, size) if side else badge(letter, size)
+
+
+def bubble(image: Image.Image, cx: int, cy: int, rx: int, ry: int, letter: str, left: int = 0, side: int = 0) -> None:
     erase(image, cx, cy, rx + 1, ry + 1)
-    image.alpha_composite(badge(letter, (2 * rx + 1, 2 * ry + 1)), (cx - left - rx, cy - ry))
+    image.alpha_composite(mark(letter, (2 * rx + 1, 2 * ry + 1), side), (cx - left - rx, cy - ry))
 
 
 def glyphs(image: Image.Image, text: str, canvas: tuple[int, int], fitted: tuple[int, int]) -> None:
@@ -128,22 +154,38 @@ def console(image: Image.Image) -> None:
     place(image, "switch_top.png", CONSOLE_TOP)
 
 
-def choice(image: Image.Image) -> None:
+def choice(image: Image.Image, side: int) -> None:
     for box in CHOICE_OLD:
         image.paste(INK, box)
     for cx, cy, rx, ry, letter in CHOICE:
-        image.alpha_composite(badge(letter, (2 * rx + 1, 2 * ry + 1)), (cx - rx, cy - ry))
+        image.alpha_composite(mark(letter, (2 * rx + 1, 2 * ry + 1), side), (cx - rx, cy - ry))
 
 
-def redraw(target: Target, original: Image.Image) -> Image.Image:
+def icon(image: Image.Image, letter: str) -> None:
+    image.paste(CLEAR, (0, 0, image.width, image.height))
+    image.alpha_composite(diamond(letter, (image.width - 1, image.height - 1)), (0, 0))
+
+
+def label(name: tuple[str, int], side: int) -> tuple | None:
+    if not side:
+        return GLYPHS.get(name)
+    if name not in SIDE_GLYPHS:
+        return None
+    left, right, canvas, fitted = SIDE_GLYPHS[name]
+    return (left if side == 1 else right), canvas, fitted
+
+
+def redraw(target: Target, original: Image.Image, side: int = 0) -> Image.Image:
     image = original.copy()
     name = key(target)
     if name == ("oppad", 18):
         console(image)
     if name in CHOICES:
-        choice(image)
+        choice(image, side)
     for spot in BUBBLES.get(name, []):
-        bubble(image, *spot)
-    if name in GLYPHS:
-        glyphs(image, *GLYPHS[name])
+        bubble(image, *spot, side=side)
+    if side and name in SIDE_LETTERS:
+        icon(image, SIDE_LETTERS[name])
+    if words := label(name, side):
+        glyphs(image, *words)
     return image
