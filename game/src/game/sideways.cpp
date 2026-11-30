@@ -1,0 +1,68 @@
+#include "game/sideways.h"
+
+#include <algorithm>
+#include <cstring>
+#include <iterator>
+
+#include "core/log.h"
+#include "game/sideways_data.h"
+
+namespace game {
+
+namespace {
+
+constexpr uint32_t kP8 = 0x0B;
+constexpr const char* kGrips[] = {"letters", "left", "right"};
+
+bool OurSize(uint32_t width, uint32_t height) {
+    return std::any_of(std::begin(kSideways), std::end(kSideways),
+                       [&](const SidewaysPicture& picture) { return picture.width == width && picture.height == height; });
+}
+
+}  // namespace
+
+uint32_t HistogramKey(const uint8_t* indices, size_t count) {
+    uint32_t counts[256] = {};
+    for (size_t i = 0; i < count; i++) counts[indices[i]]++;
+    uint32_t hash = 2166136261u;
+    for (uint32_t value : counts)
+        for (int shift = 0; shift < 32; shift += 8) hash = (hash ^ ((value >> shift) & 0xFF)) * 16777619u;
+    return hash;
+}
+
+const SidewaysPicture* FindPicture(const SidewaysPicture* table, size_t count, uint32_t width, uint32_t height, uint32_t key,
+                                   uint32_t variant) {
+    for (size_t i = 0; i < count; i++)
+        if (table[i].width == width && table[i].height == height && table[i].key == key && (table[i].sides & variant))
+            return &table[i];
+    return nullptr;
+}
+
+bool SwapPrompt(const gpu::TextureDesc& d, const uint8_t* guest, std::vector<uint8_t>& bgra) {
+    const uint32_t variant = gpu::TextureVariant();
+    if (!variant || !OurSize(d.width, d.height)) return false;
+    const uint32_t key = d.format == kP8 ? HistogramKey(guest, size_t(d.width) * d.height) : 0;
+    const SidewaysPicture* picture = FindPicture(kSideways, std::size(kSideways), d.width, d.height, key, variant);
+    if (!picture) {
+        LOG_FIRSTR(32, "sideways: texture %ux%u format %02X key %08X is not ours", d.width, d.height, d.format, key);
+        return false;
+    }
+    bgra.resize(size_t(d.width) * d.height * 4);
+    for (size_t i = 0; i < size_t(d.width) * d.height; i++) std::memcpy(&bgra[i * 4], &picture->palette[picture->indices[i]], 4);
+    return true;
+}
+
+void OnPad(int port, input::Pad& pad) {
+    static uint8_t grip = 0;
+    static int steady = 0;
+    if (port != 0 || !pad.connected) return;
+    if (pad.sideways != grip) {
+        grip = pad.sideways;
+        steady = 0;
+    }
+    if (++steady < kSteadyPolls || gpu::TextureVariant() == grip) return;
+    gpu::SetTextureVariant(grip);
+    LOGR("sideways: prompts for %s", kGrips[grip]);
+}
+
+}  // namespace game

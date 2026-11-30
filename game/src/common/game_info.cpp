@@ -1,5 +1,6 @@
 #include "app/app.h"
 #include "game/prompts.h"
+#include "game/sideways.h"
 
 const app::GameInfo app::kGame = {
     .title = L"Teenage Mutant Ninja Turtles",
@@ -18,6 +19,6 @@ const app::GameInfo app::kGame = {
     .window = nullptr,
     .message = nullptr,
     .ui = nullptr,
-    .pad = nullptr,
+    .pad = game::OnPad,
     .rumble = nullptr,
 };

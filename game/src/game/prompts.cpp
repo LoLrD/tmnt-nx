@@ -8,6 +8,8 @@
 #include "app/app.h"
 #include "core/log.h"
 #include "game/prompts_data.h"
+#include "game/sideways.h"
+#include "gpu/texture.h"
 #include "kernel/kernel.h"
 #include "kernel/read_patch.h"
 
@@ -27,7 +29,10 @@ bool Untouched(const LayoutMove& move) { return std::memcmp(kernel::g_base + mov
 
 }  // namespace
 
-void InstallPrompts() { kernel::SetReadPatches(kPrompts, std::size(kPrompts)); }
+void InstallPrompts() {
+    kernel::SetReadPatches(kPrompts, std::size(kPrompts));
+    gpu::SetTextureSwap(SwapPrompt);
+}
 
 void MoveLayout() {
     if (!English()) return;
