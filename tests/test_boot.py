@@ -5,7 +5,7 @@ from tools.run import run_game
 from tools.xdk.library import entries_without_comment
 
 
-@pytest.mark.game
+@pytest.mark.run
 def test_game_presents_frames(headless):
     result = run_game(20)
     assert result.returncode is None, result.stop

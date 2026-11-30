@@ -28,7 +28,7 @@ def test_loudness_is_counted_per_window(tmp_path):
     assert loudness(write_wav(tmp_path / "h.wav", [0] * 96000 + [32767] * 96000), 1.0) == [0.0, pytest.approx(1.0, abs=0.001)]
 
 
-@pytest.mark.game
+@pytest.mark.run
 def test_the_intro_has_sound(headless):
     run_game(40, {"AUDIO": "sound.wav"})
     levels = loudness(RUN_DIR / "sound.wav")

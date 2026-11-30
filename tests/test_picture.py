@@ -52,12 +52,12 @@ def title(headless):
     played_to(run_game(90, {"REF": "50"}, SKIP_SCRIPT, until_frame=TITLE_END), TITLE_END)
 
 
-@pytest.mark.game
+@pytest.mark.run
 def test_title_logo_has_the_colours_of_its_texture(title):
     assert colour_distance(palette(frame_at(LOGO_FRAME), LOGO_BOX, 64), texture_palette(LOGO_TEXTURE, 8)) < 24
 
 
-@pytest.mark.game
+@pytest.mark.run
 def test_press_start_blinks_in_the_colours_of_its_texture(title):
     expected = texture_palette(PRESS_START_TEXTURE, 8)
     distances = [colour_distance(palette(frame_at(number), PRESS_START_BOX, 64), expected) for number in TITLE_FRAMES]

@@ -21,7 +21,7 @@ def test_difference_is_the_mean_channel_distance():
     assert difference(Image.new("RGB", (2, 2), (0, 0, 0)), Image.new("RGB", (2, 2), (30, 0, 0))) == 10
 
 
-@pytest.mark.game
+@pytest.mark.run
 def test_start_on_the_title_screen_opens_the_menu(headless):
     played_to(run_game(MENU_SECONDS, {"REF": "100"}, SKIP_SCRIPT, until_frame=MENU_END), MENU_END)
     idle = frame_at(MENU_FRAME)

@@ -18,7 +18,7 @@ def settings_frame(keep_hdd):
     return frame_at(SETTINGS_FRAME)
 
 
-@pytest.mark.game
+@pytest.mark.run
 def test_a_save_is_written_and_read_back(headless):
     fresh = settings_frame(False)
     played_to(run_game(SAVE_SECONDS, {"REF": "100"}, SAVE_SCRIPT, until_frame=SAVE_END), SAVE_END)

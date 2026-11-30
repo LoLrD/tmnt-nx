@@ -17,7 +17,7 @@ def level_frames(result):
     return [frame_at(number) for number in LEVEL_FRAMES]
 
 
-@pytest.mark.game
+@pytest.mark.run
 def test_player_moves_and_attacks_in_the_first_level(headless):
     idle = level_frames(run_game(LEVEL_SECONDS, {"REF": "120"}, IDLE_SCRIPT, until_frame=LEVEL_END))
     played = level_frames(run_game(LEVEL_SECONDS, {"REF": "120"}, LEVEL_SCRIPT, until_frame=LEVEL_END))
