@@ -41,3 +41,9 @@ def test_a_file_written_on_the_hard_disk_reads_back(headless, tmp_path):
     result = subprocess.run([str(headless.parent / "tmnt_save_file")], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.strip() == "ok"
+
+
+def test_texture_swap_replaces_only_known_textures(headless, tmp_path):
+    result = subprocess.run([str(headless.parent / "tmnt_texture_swap")], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == "ok"

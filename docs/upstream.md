@@ -44,3 +44,5 @@
 - `sdk/runtime/core/input.h` — поле `Pad::sideways`: одиночный Joy-Con боком (1 левый, 2 правый), по нему игра выбирает подсказки.
 - `switch/input.cpp` — `ReadSingle` сообщает сторону Joy-Con и раскладывает плечи и торец по действиям TMNT: SL — левый курок (рывок), SR — белая (спецприём), L/R на торце — правый курок (удары в воздухе), ZL/ZR — чёрная (смена сюрикена).
 - `sdk/harness/pad_script.cpp` — кнопки `SW`/`SWR`: первый игрок держит левый или правый Joy-Con боком.
+- `sdk/runtime/gpu/texture.h`, `sdk/runtime/gpu/texture.cpp` — подмена текстур игрой: `DecodeLevel` для уровня 0 сначала спрашивает зарегистрированную игрой функцию (`SetTextureSwap`); `TextureVariant` — какой набор картинок игра хочет сейчас.
+- `switch/deko.cpp`, `sdk/harness/reference_renderer.cpp` — вариант картинок входит в подпись (ключ) переведённой текстуры: смена варианта видна на следующем кадре.

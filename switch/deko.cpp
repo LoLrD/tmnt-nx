@@ -1565,7 +1565,7 @@ uint32_t DekoBackend::BindGuestTexture(const State& s, int stage, const TextureD
         t.frame = presents_ + 1;
         t.palette = palette.hash;
         const uint32_t total = TotalSize(d);
-        const uint64_t mix = DirtyEpoch(d.data) ^ palette.hash;
+        const uint64_t mix = DirtyEpoch(d.data) ^ palette.hash ^ TextureVariant();
         const uint32_t every = check_frames_;
         // between whole checks a few samples: a lock, a new palette or changed samples check it whole at once
         bool whole = !same || every <= 1 || (presents_ + (key >> 6)) % every == 0;

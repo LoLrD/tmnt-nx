@@ -255,6 +255,9 @@ float DepthTexel(uint32_t fmt, const uint8_t* p) {
     }
 }
 
+std::atomic<TextureSwap> g_swap{nullptr};
+std::atomic<uint32_t> g_variant{0};
+
 std::mutex g_dirty_lock;
 std::unordered_map<uint32_t, uint64_t> g_dirty;
 std::atomic<uint64_t> g_epoch{1};
@@ -328,6 +331,10 @@ void DecodeLevel(const TextureDesc& d, uint32_t level, uint32_t face, const uint
     uint32_t h = d.linear ? d.height : std::max(d.height >> level, 1u);
     uint32_t z = d.linear ? 1 : std::max(d.depth >> level, 1u);
     const uint8_t* src = guest + (d.cube ? face * FaceSize(d) : 0) + LevelOffset(d, level);
+    if (TextureSwap swap = g_swap.load(); swap && level == 0 && face == 0 && swap(d, src, out)) {
+        row_pitch = w * 4;
+        return;
+    }
     if (f.compressed) {
         uint32_t bw = std::max(1u, (w + 3) / 4), bh = std::max(1u, (h + 3) / 4);
         row_pitch = bw * f.bits;
@@ -426,6 +433,10 @@ uint32_t LinearDepthFormat(uint32_t f) {
         default: return Format(f).depth ? f : 0x2E;
     }
 }
+
+void SetTextureSwap(TextureSwap swap) { g_swap = swap; }
+uint32_t TextureVariant() { return g_variant.load(); }
+void SetTextureVariant(uint32_t variant) { g_variant = variant; }
 
 void SurfaceSize(const Surface& s, uint32_t& w, uint32_t& h) {
     TextureDesc d;

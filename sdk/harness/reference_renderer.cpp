@@ -201,7 +201,8 @@ void DecodeBlocks(const TextureDesc& d, Host host, const std::vector<uint8_t>& i
 std::shared_ptr<Image> FindImage(uint32_t header, uint32_t palette_header) {
     TextureDesc d;
     if (!header || !Describe(header, d)) return nullptr;
-    uint64_t key = uint64_t(d.data) << 32 ^ uint64_t(d.format) << 24 ^ uint64_t(d.width) << 12 ^ d.height ^ (d.cube ? 1ull << 63 : 0);
+    uint64_t key = uint64_t(d.data) << 32 ^ uint64_t(d.format) << 24 ^ uint64_t(d.width) << 12 ^ d.height ^ (d.cube ? 1ull << 63 : 0) ^
+                   uint64_t(TextureVariant()) << 56;
     uint32_t colours[256] = {};
     const bool indexed = d.format == 0x0B && palette_header;
     if (indexed) {

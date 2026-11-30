@@ -45,6 +45,14 @@ uint32_t LinearColorFormat(uint32_t fmt);
 uint32_t LinearDepthFormat(uint32_t fmt);
 void SurfaceSize(const Surface& s, uint32_t& w, uint32_t& h);
 
+// tmnt-nx: a game's own picture for some of its textures, asked as DecodeLevel decodes level 0: fills its BGRA rows
+// and returns true
+using TextureSwap = bool (*)(const TextureDesc& d, const uint8_t* guest, std::vector<uint8_t>& bgra);
+void SetTextureSwap(TextureSwap swap);
+// which of its pictures the game wants now; the renderers keep a decoded texture under it, so a change shows next frame
+uint32_t TextureVariant();
+void SetTextureVariant(uint32_t variant);
+
 // CopyRects done in guest memory, false when the formats do not allow it
 bool CopySurfaceMemory(const Surface& src, const Surface& dst, uint32_t count, uint32_t rects, uint32_t points);
 
