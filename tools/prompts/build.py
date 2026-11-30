@@ -153,7 +153,9 @@ def layout_rows(found: list[Move], indent: str) -> str:
 
 def render_layout(found: list[Move]) -> str:
     sides = "\n".join(f"    {{\n{layout_rows(sideways_moves(side), '        ')}\n    }}," for side in SIDES)
-    return f"inline constexpr LayoutMove kLayout[] = {{\n{layout_rows(found, '    ')}\n}};\n\ninline constexpr LayoutMove kLayoutSideways[{len(SIDES)}][{len(found)}] = {{\n{sides}\n}};\n"
+    letters_table = f"inline constexpr LayoutMove kLayout[] = {{\n{layout_rows(found, '    ')}\n}};\n"
+    sideways_table = f"inline constexpr LayoutMove kLayoutSideways[{len(SIDES)}][{len(found)}] = {{\n{sides}\n}};\n"
+    return f"{letters_table}\n{sideways_table}"
 
 
 def render_header(found: list[Patch]) -> str:
@@ -264,11 +266,23 @@ def preview(path: Path, pairs: list[tuple[Image.Image, Image.Image]]) -> None:
     page.save(path)
 
 
+def letters(target: Target) -> Image.Image:
+    return shown(target) if target in redrawn() else load(target)
+
+
+def sideways_pairs() -> list[tuple[Image.Image, Image.Image]]:
+    pairs = []
+    for target in TARGETS:
+        key = (target.width, target.height, histogram_key(guest_indices(target)))
+        pairs += [(letters(target), picture(item)) for item in sideways_entries() if (item.width, item.height, item.key) == key]
+    return pairs
+
+
 def main() -> None:
     HEADER.write_text(render_header(patches()))
     preview(PREVIEW, [(load(target), shown(target)) for target in redrawn()])
     SIDEWAYS_HEADER.write_text(render_sideways(sideways_entries()))
-    preview(SIDEWAYS_PREVIEW, [(shown(target) if target in redrawn() else load(target), picture(item)) for target in TARGETS for item in sideways_entries() if (item.width, item.height, item.key) == (target.width, target.height, histogram_key(guest_indices(target)))])
+    preview(SIDEWAYS_PREVIEW, sideways_pairs())
 
 
 if __name__ == "__main__":

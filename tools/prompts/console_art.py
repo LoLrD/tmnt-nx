@@ -184,7 +184,8 @@ def sideways(side, shell, cap, rim):
     scene.render.filepath = str(OUT / name)
     bpy.ops.render.render(write_still=True)
     bpy.context.view_layer.update()
-    points = {key.name.split(".")[0] + f"_{index}": key.matrix_world.translation for index, key in enumerate(o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("key"))}
+    keys = [obj for obj in bpy.data.objects if obj.type == "MESH" and obj.name.startswith("key")]
+    points = {f"key_{index}": key.matrix_world.translation for index, key in enumerate(keys)}
     points.update({name: obj.matrix_world.translation for name, obj in buttons.items()})
     points["bumper"] = far_end(next(o for o in bpy.data.objects if o.name.startswith("shoulder")))
     points["trigger"] = far_end(next(o for o in bpy.data.objects if o.name.startswith("trigger")))
