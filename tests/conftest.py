@@ -28,6 +28,8 @@ def generated(tools_built):
 
 @pytest.fixture(scope="session")
 def headless(generated):
+    if sys.platform != "darwin":
+        pytest.skip("the test host builds on macOS only")
     run(["bash", "tools/mac/build.sh"])
     return ROOT / "build" / "mac" / "tmnt_headless"
 

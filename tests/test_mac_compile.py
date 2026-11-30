@@ -1,7 +1,10 @@
 import os
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
+
+import pytest
 
 from tools.pipeline import CONFIG
 
@@ -14,6 +17,7 @@ def check(environment=None):
     )
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="compiles for macOS on arm64")
 def test_generated_code_compiles_for_arm64(generated):
     result = check()
     assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-3000:]
