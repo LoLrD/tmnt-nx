@@ -5,6 +5,7 @@
 #include <iterator>
 
 #include "core/log.h"
+#include "game/players.h"
 #include "game/prompts.h"
 #include "game/sideways_data.h"
 
@@ -57,6 +58,7 @@ void OnPad(int port, input::Pad& pad) {
     static uint8_t grip = 0;
     static int steady = 0;
     if (port != 0 || !pad.connected) return;
+    NoteConfirm(pad.analog[0] != 0);
     if (pad.sideways != grip) {
         grip = pad.sideways;
         steady = 0;

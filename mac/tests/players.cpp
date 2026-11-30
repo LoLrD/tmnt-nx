@@ -1,0 +1,49 @@
+#include <cstdio>
+
+#include "game/players.h"
+#include "kernel/kernel.h"
+#include "kernel/memory.h"
+
+namespace {
+
+constexpr uint32_t kPads = 0x002B9810, kPadSize = 0x8C;
+constexpr uint32_t kScreen = 0x00300000, kMenu = 0x00300100;
+
+void Screen(uint32_t mode, uint32_t cursor, uint32_t second_pad, uint32_t shown) {
+    kernel::W32(kScreen + 0x08, shown);
+    kernel::W32(kScreen + 0x14, kMenu);
+    kernel::W32(kScreen + 0x54, mode);
+    kernel::W32(kScreen + 0x6C, 0);
+    kernel::W32(kScreen + 0x74, 1);
+    kernel::W32(kMenu + 0x0C, cursor);
+    kernel::W32(kPads, 1);
+    kernel::W32(kPads + kPadSize, second_pad);
+}
+
+bool Press(int held_polls) {
+    game::NoteConfirm(false);
+    game::NoteConfirm(true);
+    for (int i = 0; i < held_polls; i++) game::NoteConfirm(true);
+    return game::WantsSecondPlayer(kScreen);
+}
+
+}  // namespace
+
+int main() {
+    if (!mem::Init() || !mem::Commit(0x002B9000, 0x1000) || !mem::Commit(kScreen, 0x1000)) return 1;
+    kernel::g_base = mem::Base();
+    Screen(0, 1, 0, 1);
+    if (!Press(0)) return 2;
+    if (game::WantsSecondPlayer(kScreen)) return 3;
+    if (Press(game::kFreshPolls + 1)) return 4;
+    Screen(0, 0, 0, 1);
+    if (Press(0)) return 5;
+    Screen(0, 1, 7, 1);
+    if (Press(0)) return 6;
+    Screen(0, 1, 0, 0);
+    if (Press(0)) return 7;
+    Screen(1, 0, 0, 1);
+    if (!Press(0)) return 8;
+    std::puts("ok");
+    return 0;
+}

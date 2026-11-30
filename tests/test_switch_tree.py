@@ -92,3 +92,15 @@ def test_sideways_shoulders_follow_the_actions():
 def test_the_stand_holds_a_sideways_joycon():
     script = (ROOT / "sdk" / "harness" / "pad_script.cpp").read_text()
     assert 'b == "SW"' in script and 'b == "SWR"' in script
+
+
+def test_controllers_screen_takes_a_player_count():
+    source = (SWITCH / "input.cpp").read_text()
+    assert "void ShowControllers(int min_players) {" in source
+    assert "arg.hdr.player_count_min = min_players;" in source
+
+
+def test_the_game_asks_for_a_second_player():
+    hooks = (ROOT / "game" / "src" / "game" / "hooks.cpp").read_text()
+    assert "X86_FUNC(sub_000DF890)" in hooks and "game::OnPlayersScreen(R32(ctx.esp + 4));" in hooks
+    assert "void RequestPlayers(int count) { input::ShowControllers(count); }" in (SWITCH / "main.cpp").read_text()

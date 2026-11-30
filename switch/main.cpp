@@ -51,6 +51,10 @@ app::Mode ScreenMode() {
 
 }  // namespace
 
+namespace input {
+void ShowControllers(int min_players);  // input.cpp
+}
+
 namespace host {
 
 void* Window() { return nwindowGetDefault(); }
@@ -255,6 +259,8 @@ void ApplyDisplay() {}
 Mode Desktop() { return ScreenMode(); }
 
 Mode Output() { return Desktop(); }
+
+void RequestPlayers(int count) { input::ShowControllers(count); }
 
 std::string SystemLanguage() {
     u64 code = 0;

@@ -1,6 +1,7 @@
 #include <mutex>
 
 #include "core/log.h"
+#include "game/players.h"
 #include "xdk/hle.h"
 #include "xdk/layout.h"
 
@@ -25,4 +26,10 @@ X86_FUNC(sub_00024460) {
     static constexpr const char* kModes[] = {"start check", "in game", "menu save", "menu load"};
     LOGR("save: %s", kModes[ctx.eax & 3]);
     __imp__sub_00024460(ctx, base);
+}
+
+X86_EXTERN_FUNC(__imp__sub_000DF890);
+X86_FUNC(sub_000DF890) {
+    game::OnPlayersScreen(R32(ctx.esp + 4));
+    __imp__sub_000DF890(ctx, base);
 }

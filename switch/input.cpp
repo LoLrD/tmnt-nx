@@ -111,10 +111,10 @@ void Init() {
 
 // the system's controllers screen, where each Joy-Con of a pair can become a player of its own (SL + SR on it) or two
 // lone ones a pair again. sheroes-nx: from the port menu (+ and - open the menu now)
-void ShowControllers() {
+void ShowControllers(int min_players) {
     HidLaControllerSupportArg arg;
     hidLaCreateControllerSupportArg(&arg);
-    arg.hdr.player_count_min = 1;
+    arg.hdr.player_count_min = min_players;
     arg.hdr.player_count_max = 4;
     Result rc = hidLaShowControllerSupport(nullptr, &arg);
     LOGI("input: controllers screen closed (0x%X)", rc);

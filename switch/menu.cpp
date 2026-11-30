@@ -34,7 +34,7 @@ void SetButtonsByName(bool on);  // main.cpp
 void SetSmaa(bool on);           // main.cpp
 }
 namespace input {
-void ShowControllers();  // input.cpp
+void ShowControllers(int min_players);  // input.cpp
 uint64_t NavButtons();
 }
 
@@ -295,7 +295,7 @@ void Input(uint64_t b, const input::Pad& p) {
     if (edge & K_A) {
         if (g_sel == R_CLOSE) Close();
         else if (g_sel == R_DEFAULTS) Defaults();
-        else if (g_sel == R_CONTROLLERS) input::ShowControllers();
+        else if (g_sel == R_CONTROLLERS) input::ShowControllers(1);
         else Change(g_sel, 1);
     }
     if (edge & K_B) Close();
