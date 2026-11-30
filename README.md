@@ -53,11 +53,14 @@ XDK 5788 libraries in the XBE were mapped is in [docs/xdk-5788.md](docs/xdk-5788
 - The disc dump `Teenage Mutant Ninja Turtles (Europe) (En,Fr,De,Es,It)`. The port is built against one `default.xbe`
   (SHA-1 `282565341e71a65f29c947401b9ccef53ff48075`); other editions are refused.
 - A Switch that can run homebrew.
-- A Mac with Python 3.11 or newer, CMake, Ninja, clang and Docker. The scripts have been used on macOS on Apple
-  silicon only; the prompt pictures are drawn with the Arial font of macOS.
-- The Docker image `devkitpro-mesa-rust` with devkitA64, libnx and deko3d. It is built by `build-switch.sh` of
-  [mesa-switch](https://github.com/danfromtico/mesa-switch) from its `Docker.rust`; the Mesa driver itself is not
-  needed.
+- macOS or Linux with Python 3.11 or newer, CMake, Ninja, a C++20 compiler (clang or GCC) and Docker. On Windows,
+  use WSL2 with Docker Desktop: that is the Linux path, and it has not been tried on Windows itself. The NRO is built
+  in the pinned `devkitpro/devkita64:20260219` image, which Docker downloads on the first build.
+
+The whole pipeline has been run on macOS (Apple silicon); the steps before the NRO (the recompiler, the generated code,
+the prompt tables and the tests) also on Debian 12 (arm64, GCC 12), and the NRO step is the same Docker image on any
+system. Both give the same generated code; the prompt tables show the same pixels, though the palette order inside
+them can differ between systems. The macOS test host (`mac/`) builds on macOS only, and its tests are skipped elsewhere.
 
 ## Build
 
@@ -125,7 +128,7 @@ when the disc has it (English, French, German, Spanish, Italian); the prompts ar
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest                  # needs the game files and builds the macOS test host
+.venv/bin/python -m pytest                  # needs the game files; on macOS also builds the test host
 .venv/bin/python -m pytest -m "not game"    # without the game files
 .venv/bin/python -m pytest -m run           # plays the game on the test host with pad scripts; takes minutes
 ```

@@ -11,7 +11,7 @@
 | [font8x8](https://github.com/dhepper/font8x8) by Daniel Hepper | `switch/font8x8.h` | public domain |
 
 The Switch and Joy-Con pictures in `tools/prompts/art/` are renders of models made with code in Blender
-(`tools/prompts/console_art.py`). The button letters are drawn at build time with Arial from macOS; the font is not
-part of the repository or the NRO.
+(`tools/prompts/console_art.py`). The button letters in `tools/prompts/art/letters/` were drawn once with Arial on
+macOS (`tools/prompts/letters.py`) and are kept as pictures; the font itself is not part of the repository or the NRO.
 
 Everything outside `sdk/` and `third_party/` is GPL-3.0 (`LICENSE`).
