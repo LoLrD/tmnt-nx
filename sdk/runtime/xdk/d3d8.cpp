@@ -506,8 +506,12 @@ HLE_STDCALL(D3D_MakeRequestedSpace, 2) {
     return ScratchPush();
 }
 
+// tmnt-nx: a refresh after the previous call's, not one more on top of the refresh a Swap waited for; the film
+// loop calls both every pass and ran at half the screen's rate
 HLE_STDCALL(D3DDevice_BlockUntilVerticalBlank, 0) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(16));
+    static auto last = std::chrono::steady_clock::now() - std::chrono::milliseconds(16);
+    std::this_thread::sleep_until(last + std::chrono::milliseconds(16));
+    last = std::chrono::steady_clock::now();
     return 0;
 }
 HLE_STDCALL(D3DDevice_SetFlickerFilter, 1) { return 0; }
