@@ -35,3 +35,9 @@ def test_read_patches_overlay_whole_reads_only(headless, tmp_path):
     result = subprocess.run([str(headless.parent / "tmnt_read_patch")], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.strip() == "ok"
+
+
+def test_a_file_written_on_the_hard_disk_reads_back(headless, tmp_path):
+    result = subprocess.run([str(headless.parent / "tmnt_save_file")], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == "ok"
