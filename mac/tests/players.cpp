@@ -74,6 +74,13 @@ int main() {
     if (!game::SkipReconnectPrompt(1) || !game::PlayingAlone()) return 17;
     game::OnPlayersScreen(kScreen);
     if (game::PlayingAlone()) return 18;
+    Rest();
+    setenv("PLAYERS_SCREEN_MS", "1200", 1);
+    if (!game::SkipReconnectPrompt(1) || !game::PlayingAlone()) return 19;
+    const auto again = std::chrono::steady_clock::now();
+    if (!game::SkipReconnectPrompt(1) || !game::PlayingAlone()) return 20;
+    if (std::chrono::steady_clock::now() - again > std::chrono::milliseconds(500)) return 21;
+    unsetenv("PLAYERS_SCREEN_MS");
     std::puts("ok");
     return 0;
 }

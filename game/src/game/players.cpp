@@ -68,12 +68,12 @@ uint32_t ShownPlayers(uint32_t connected) { return g_honest ? connected : std::m
 bool SkipReconnectPrompt(uint32_t player) {
     if (!player) return false;
     const Clock::time_point now = Clock::now();
-    const bool new_drop = now - g_last_drop > kDropGap;
+    if (now - g_last_drop > kDropGap) g_alone = false;
     g_last_drop = now;
-    if (new_drop) g_alone = false;
     if (g_alone || now < g_rejoined_until) return true;
     g_alone = app::RequestPlayers(1) <= int(player);
-    if (!g_alone) g_rejoined_until = now + kQuiet;
+    g_last_drop = Clock::now();
+    if (!g_alone) g_rejoined_until = g_last_drop + kQuiet;
     return true;
 }
 
