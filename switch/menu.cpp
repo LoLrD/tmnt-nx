@@ -235,7 +235,7 @@ void Change(int r, int d) {
 
 void Defaults() {
     app::Settings& s = app::Get();
-    std::memcpy(g_map, kByPosition, 8);
+    std::memcpy(g_map, kByName, 8);
     MapToSettings();
     shadow::g_invert_x = shadow::g_invert_y = false;
     shadow::g_stick_response = 0;
