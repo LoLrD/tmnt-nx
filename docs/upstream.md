@@ -1,53 +1,53 @@
-# Откуда взято дерево
+# Where the tree comes from
 
-| Проект | Коммит | Лицензия | Что взято |
+| Project | Commit | License | What was taken |
 |---|---|---|---|
-| FurryLilManChild/Shadow-nx | `d22e70161e104b62d7399b5060bfeb93a515b921` (2026-11-19) | GPL-3 (`LICENSE`) | `sdk/` с их правками, `switch/` |
-| TGP482/XboxXBE-Recomp | в составе `sdk/` Shadow-nx, версия `sdk/SDK_VERSION` | MIT (`SDK-LICENSE.txt`) | рекомпилятор, поиск функций XDK, рантайм, стенд без окна |
-| Библиотеки `third_party/` | как в Shadow-nx | свои (`THIRD_PARTY.txt`, `LICENSES.txt`) | в git не лежат, копируются скриптом `tools/upstream.py` из справочного клона |
+| FurryLilManChild/Shadow-nx | `d22e70161e104b62d7399b5060bfeb93a515b921` (2026-11-19) | GPL-3 (`LICENSE`) | `sdk/` with their changes, `switch/` |
+| TGP482/XboxXBE-Recomp | inside Shadow-nx's `sdk/`, version in `sdk/SDK_VERSION` | MIT (`sdk/LICENSE`) | the recompiler, the XDK function search, the runtime, the windowless test host |
+| Libraries in `third_party/` | as in Shadow-nx | their own (`LICENSES.txt`) | not in git; `tools/upstream.py` copies them from the reference clone |
 
-Справочный клон: `~/work/tmnt-nx-data/ref/Shadow-nx` на указанном коммите. `tools/upstream.py` проверяет коммит и копирует `third_party/`.
+Reference clone: `~/work/tmnt-nx-data/ref/Shadow-nx` at the commit above. `tools/upstream.py` checks the commit and copies `third_party/`.
 
-Цепочка происхождения самого Shadow-nx (sheroes-nx, brextreme-nx, street-nx, mvp-nx, BLACK-NX-PORT) описана в его `docs/upstream.md` в справочном клоне.
+The lineage of Shadow-nx itself (sheroes-nx, brextreme-nx, street-nx, mvp-nx, BLACK-NX-PORT) is described in its own `docs/upstream.md` in the reference clone.
 
-## Не взято
+## Not taken
 
-- `pc/` (хост Windows), `game/` (конфигурация и перехваты Shadow the Hedgehog), `tools/`, `docs/`, `CLAUDE.md`, `README.md`.
+- `pc/` (the Windows host), `game/` (Shadow the Hedgehog's configuration and hooks), `tools/`, `docs/`, `CLAUDE.md`, `README.md`.
 - `switch/icon.jpg`.
-- `third_party/` в git.
+- `third_party/` in git.
 
-## Наши правки в `sdk/` и `switch/`
+## Our changes in `sdk/` and `switch/`
 
-- `sdk/xdk/5788/layout.toml` — собственная раскладка, каждое значение доказано инструкцией нашего XBE (`tests/test_layout_evidence.py`).
-- `sdk/xdk/5788/signatures.toml` — подписан по нашему XBE из `game/config/game.toml` (`tools/sign.py`); повторный поиск находит те же адреса (`tests/test_signatures.py`).
-- `sdk/runtime/kernel/memory.cpp` — ветки `__APPLE__`: общая память через `shm_open` (на Маке нет `memfd_create`); `Commit` расширяет диапазон до системной страницы 16 КБ; `Decommit` возвращает системе и закрывает системную страницу, когда на ней не осталось занятых гостевых, а иначе обнуляет освобождённые гостевые страницы.
-- `sdk/runtime/kernel/threads.cpp` — ветка `__APPLE__`: `pthread_setname_np` на Маке принимает одно имя.
-- `sdk/harness/reference_renderer.cpp` — `FindImage` берёт цвета текстур P8 из палитры стадии (`D3DDevice_SetPalette`), как это делают рендеры D3D12 и deko; раньше палитра не передавалась и индекс шёл яркостью без прозрачности.
-- `switch/CMakeLists.txt` — опция `TMNT_VULKAN` (по умолчанию выключена): без неё в сборку не входят `vulkan.cpp`, `imgui_impl_vulkan.cpp` и статическая линковка NVK; рендер один — deko3d.
-- `switch/deko_only.cpp` — наш файл: `gpu::CreateBackend` и `gpu::WaitGpuFrame` для сборки без Vulkan-рендера (в исходном дереве они живут в `vulkan.cpp`).
-- `switch/main.cpp`, `switch/game_files.cpp`, `switch/menu.cpp` — папка на карте `sdmc:/switch/tmnt`, имя игры в сообщениях и меню, идентификатор образа `4B4E001B` из сертификата нашего XBE (с идентификатором исходного дерева хост не принял бы игру).
-- `switch/CMakeLists.txt` — NACP: имя `TMNT (Xbox recomp)`, версия `0.1.0`; имена целей сборки оставлены как в исходном дереве.
-- `sdk/runtime/xdk/xapi.cpp` — `xapi::PortsLock()` отдаёт замок портов перехвату `XGetDevices` в `game/src/game/hooks.cpp`.
-- `switch/game_files.cpp` — образ принимается по идентификатору и SHA-1 нашего XBE (в исходном дереве — только по идентификатору).
-- `sdk/runtime/kernel/threads.cpp` — `ApplyPriority`: всё ниже обычного (включая −16) на Switch ложится в `0x3B`, как обычный: значения выше `0x3B` система отклоняет, и поток оставался бы на прежнем приоритете.
-- `switch/main.cpp` — ротация журналов сдвигает `tmnt.N.log` (в исходном дереве — `shadow.N.log`, и каждый запуск затирал наш журнал).
-- `switch/main.cpp` — раскладка по буквам включена по умолчанию (`g_buttons_by_name = true`), ключ в настройках переименован в `buttons_by_letter`: сохранённый старой сборкой `buttons_by_name = false` не читается: подсказки игры перерисованы под буквы Joy-Con.
-- `sdk/runtime/kernel/read_patch.h`, `sdk/runtime/kernel/read_patch.cpp` — наши файлы: таблица подмен, накладываемых на прочитанное из файла (целиком покрытая чтением подмена с совпавшим FNV-1a исходных байт); `sdk/runtime/kernel/files.cpp` зовёт `ApplyReadPatches` в `Transfer` после чтения.
-- `switch/deko.cpp` — обратная запись цели рендера в память игры (`SyncLocked`, `RecordLate`) пропускается, если цель не использовалась дольше 8 кадров (как `TargetStale` в `sdk/runtime/gpu/d3d12.cpp`) или её поверхность у игры не 32-битная: игра рисует в поверхность 256×256 R5G6B5, освобождает её и занимает адрес текстурами P8, а запись 256×256×4 байт затирала соседние буферы вершин — модели оставались одним контуром. По той же причине `BindTexture` берёт цель рендера вместо текстуры только при совпадении размера и разрядности: иначе текстура P8 по адресу бывшей цели рисовалась серой.
-- `sdk/runtime/gpu/texture.cpp` — `DecodeLevel`: 32-битные текстуры в порядке Мортона (A8R8G8B8, X8R8G8B8) перекладываются целыми пикселями, без разбора формата на каждый пиксель; кадр ролика Sofdec — такая текстура 1024×512, и на консоли её загрузка занимала около 14 мс на кадр ролика (ролики шли 34–38 к/с).
-- `sdk/runtime/xdk/d3d8.cpp` — `D3DDevice_BlockUntilVerticalBlank` ждёт до 16 мс от своего прошлого вызова, а не всегда 16 мс: цикл ролика вызывает и его, и `Swap`, который на консоли сам ждёт развёртку, и шёл в половину частоты экрана с неровным шагом (по профилю основной поток спал 56 % времени).
-- `switch/menu.cpp` — «Reset to defaults» возвращает раскладку по буквам (`kByName`), как умолчание порта; в исходном дереве — по положению, и подсказки на экране начинали врать.
-- `switch/deko.cpp` — `EnsureTarget` переиспользует цель по адресу только при той же разрядности пикселей поверхности, иначе создаёт заново.
-- `sdk/runtime/kernel/files.cpp` — в сборке без подробного журнала каждая запись игры в файл пишется строкой `write` (игра пишет только сохранения), чтобы по журналу консоли было видно, сохранилась ли игра.
-- `switch/input.cpp`, `switch/shadow-settings.toml` — описание раскладки под умолчание по буквам и ключ `buttons_by_letter`.
-- `sdk/harness/pad_script.cpp` — второй игрок на стенде: `PLAYERS=2` подключает порт 1, кнопки с приставкой `2:` в сценарии нажимаются на нём.
-- `sdk/runtime/core/input.h` — поле `Pad::sideways`: одиночный Joy-Con боком (1 левый, 2 правый), по нему игра выбирает подсказки.
-- `switch/input.cpp` — `ReadSingle` сообщает сторону Joy-Con, лицевые кнопки кладёт по местам кнопок Switch (справа — Xbox A, снизу — B, сверху — X, слева — Y) и раскладывает плечи и торец по действиям TMNT: SL — левый курок (рывок), SR — белая (спецприём), L/R на торце — правый курок (удары в воздухе), ZL/ZR — чёрная (смена сюрикена).
-- `sdk/harness/pad_script.cpp` — кнопки `SW`/`SWR`: первый игрок держит левый или правый Joy-Con боком.
-- `sdk/runtime/gpu/texture.h`, `sdk/runtime/gpu/texture.cpp` — подмена текстур игрой: `DecodeLevel` для уровня 0 сначала спрашивает зарегистрированную игрой функцию (`SetTextureSwap`); `TextureVariant` — какой набор картинок игра хочет сейчас.
-- `switch/deko.cpp`, `switch/vulkan.cpp`, `sdk/harness/reference_renderer.cpp` — вариант картинок входит в подпись (ключ) переведённой текстуры: смена варианта видна на следующем кадре.
-- `sdk/runtime/app/app.h`, `switch/main.cpp` — `app::RequestPlayers`: игра ждёт второго игрока, на Switch открывается системный экран контроллеров.
-- `switch/input.cpp`, `switch/menu.cpp` — `ShowControllers` принимает наименьшее число игроков (меню порта — 1, игра — 2).
-- `switch/menu.cpp`, `switch/input.cpp` — меню порта открывается и с одиночного Joy-Con боком («+» или «−» вместе с нажатием стика) и вторым игроком; на Joy-Con боком в меню ходит стик, подтверждает нижняя кнопка, назад — правая (`PortButtons`).
-- `switch/input.cpp` — первый игрок всегда подключён: снятие Joy-Con с консоли и деление пары не останавливают игру на её экране «подключите контроллер»; `ConnectedPads` — сколько контроллеров после системного экрана.
-- `mac/host.cpp`, `sdk/runtime/app/app.h` — `app::RequestPlayers` возвращает число контроллеров после экрана.
+- `sdk/xdk/5788/layout.toml`: our own layout, every value proved by an instruction of our XBE (`tests/test_layout_evidence.py`).
+- `sdk/xdk/5788/signatures.toml`: signed from our XBE through `game/config/game.toml` (`tools/sign.py`); a new search finds the same addresses (`tests/test_signatures.py`).
+- `sdk/runtime/kernel/memory.cpp`: `__APPLE__` branches: shared memory through `shm_open` (macOS has no `memfd_create`); `Commit` widens the range to the 16 KB system page; `Decommit` returns a system page to the system and closes it once no guest page on it is in use, and otherwise zeroes the freed guest pages.
+- `sdk/runtime/kernel/threads.cpp`: `__APPLE__` branch: `pthread_setname_np` on macOS takes only the name.
+- `sdk/harness/reference_renderer.cpp`: `FindImage` takes the colours of P8 textures from the stage palette (`D3DDevice_SetPalette`), as the D3D12 and deko renderers do; before, the palette was not passed and the index was drawn as brightness without transparency.
+- `switch/CMakeLists.txt`: option `TMNT_VULKAN` (off by default): without it `vulkan.cpp`, `imgui_impl_vulkan.cpp` and the static NVK link stay out of the build; the only renderer is deko3d.
+- `switch/deko_only.cpp`: our file: `gpu::CreateBackend` and `gpu::WaitGpuFrame` for the build without the Vulkan renderer (in the original tree they live in `vulkan.cpp`).
+- `switch/main.cpp`, `switch/game_files.cpp`, `switch/menu.cpp`: the SD card folder `sdmc:/switch/tmnt`, the game's name in messages and menus, the title ID `4B4E001B` from our XBE's certificate (with the original tree's ID the host would refuse the game).
+- `switch/CMakeLists.txt`: NACP: name `TMNT (Xbox recomp)`, version `0.1.0`; the build target names stay as in the original tree.
+- `sdk/runtime/xdk/xapi.cpp`: `xapi::PortsLock()` gives the port lock to the `XGetDevices` hook in `game/src/game/hooks.cpp`.
+- `switch/game_files.cpp`: the game is accepted by the title ID and the SHA-1 of our XBE (in the original tree by the ID only).
+- `sdk/runtime/kernel/threads.cpp`: `ApplyPriority`: everything below normal (including −16) lands on `0x3B` on the Switch, like normal: the system refuses values above `0x3B`, and the thread would stay at its old priority.
+- `switch/main.cpp`: log rotation shifts `tmnt.N.log` (the original tree shifted `shadow.N.log`, and every start overwrote our log).
+- `switch/main.cpp`: the by-letter button layout is the default (`g_buttons_by_name = true`) and its settings key is renamed to `buttons_by_letter`, so a `buttons_by_name = false` saved by an older build is not read: the game's prompts are redrawn for the Joy-Con letters.
+- `sdk/runtime/kernel/read_patch.h`, `sdk/runtime/kernel/read_patch.cpp`: our files: a table of patches laid over data read from a file (a patch applies when the read covers it whole and the FNV-1a of the original bytes matches); `sdk/runtime/kernel/files.cpp` calls `ApplyReadPatches` in `Transfer` after the read.
+- `switch/deko.cpp`: the write-back of a render target into game memory (`SyncLocked`, `RecordLate`) is skipped when the target has not been used for more than 8 frames (like `TargetStale` in `sdk/runtime/gpu/d3d12.cpp`) or when the game's surface for it is not 32-bit: the game draws into a 256×256 R5G6B5 surface, frees it and puts P8 textures at that address, and the 256×256×4-byte write clobbered the vertex buffers next to it, leaving models as a bare outline. For the same reason `BindTexture` takes a render target instead of a texture only when the size and the bit depth match: otherwise a P8 texture at the address of a former target was drawn grey.
+- `sdk/runtime/gpu/texture.cpp`: `DecodeLevel`: 32-bit Morton-ordered textures (A8R8G8B8, X8R8G8B8) are moved whole pixels at a time, without decoding the format per pixel; a Sofdec movie frame is such a 1024×512 texture, and on the console its upload took about 14 ms per movie frame (movies ran at 34–38 fps).
+- `sdk/runtime/xdk/d3d8.cpp`: `D3DDevice_BlockUntilVerticalBlank` waits until 16 ms after its previous call instead of always 16 ms: the movie loop calls both it and `Swap`, which already waits for the vertical blank on the console, and ran at half the display rate with an uneven pace (the profile showed the main thread asleep 56 % of the time).
+- `switch/menu.cpp`: "Reset to defaults" restores the by-letter layout (`kByName`), the port's default; the original tree restored the by-position layout, and the prompts on screen became wrong.
+- `switch/deko.cpp`: `EnsureTarget` reuses a target at an address only when the surface has the same bit depth, otherwise it creates a new one.
+- `sdk/runtime/kernel/files.cpp`: in a build without the verbose log every write of the game to a file is logged as a `write` line (the game writes only saves), so the console log shows whether the game saved.
+- `switch/input.cpp`, `switch/shadow-settings.toml`: the description of the layout follows the by-letter default and the `buttons_by_letter` key.
+- `sdk/harness/pad_script.cpp`: a second player on the test host: `PLAYERS=2` connects port 1, and buttons with the `2:` prefix in a script are pressed on it.
+- `sdk/runtime/core/input.h`: the `Pad::sideways` field: a single Joy-Con held sideways (1 left, 2 right); the game picks its prompts from it.
+- `switch/input.cpp`: `ReadSingle` reports the Joy-Con's side, puts the face buttons where the Switch buttons are (right: Xbox A, bottom: B, top: X, left: Y) and maps the shoulder and rail buttons to TMNT's actions: SL is the left trigger (dash), SR the white button (special), L/R on the rail the right trigger (air attacks), ZL/ZR the black button (shuriken change).
+- `sdk/harness/pad_script.cpp`: the `SW`/`SWR` buttons: the first player holds the left or the right Joy-Con sideways.
+- `sdk/runtime/gpu/texture.h`, `sdk/runtime/gpu/texture.cpp`: texture replacement by the game: for level 0 `DecodeLevel` first asks the function the game registered (`SetTextureSwap`); `TextureVariant` is the set of pictures the game wants now.
+- `switch/deko.cpp`, `switch/vulkan.cpp`, `sdk/harness/reference_renderer.cpp`: the picture variant is part of the key of a translated texture, so a variant change shows on the next frame.
+- `sdk/runtime/app/app.h`, `switch/main.cpp`: `app::RequestPlayers`: the game waits for a second player, and on the Switch the system controller screen opens.
+- `switch/input.cpp`, `switch/menu.cpp`: `ShowControllers` takes the smallest number of players (1 for the port menu, 2 for the game).
+- `switch/menu.cpp`, `switch/input.cpp`: the port menu also opens from a single sideways Joy-Con ("+" or "−" together with a stick click) and from the second player; on a sideways Joy-Con the stick moves through the menu, the right button confirms and the bottom one goes back (`PortButtons`).
+- `switch/input.cpp`: the first player is always connected: taking the Joy-Con off the console or splitting the pair does not stop the game on its "connect a controller" screen; `ConnectedPads` is the number of controllers after the system screen.
+- `mac/host.cpp`, `sdk/runtime/app/app.h`: `app::RequestPlayers` returns the number of controllers after the screen.
