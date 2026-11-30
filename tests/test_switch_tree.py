@@ -1,3 +1,5 @@
+import re
+
 from tools.pipeline import ROOT, XBE_SHA1
 
 SWITCH = ROOT / "switch"
@@ -70,3 +72,23 @@ def test_a_saved_layout_by_position_is_not_read_as_ours():
 def test_a_texture_left_at_a_freed_target_is_logged():
     deko = (SWITCH / "deko.cpp").read_text()
     assert 'LOG_FIRSTR(16, "deko3d: texture %08X' in deko
+
+
+def sideways_map(name):
+    source = (SWITCH / "input.cpp").read_text()
+    body = source[source.index(f"constexpr u64 {name}[8] = {{") :]
+    return re.findall(r"HidNpadButton_(\w+)", body[: body.index("};")])
+
+
+def test_a_lone_joycon_reports_its_side():
+    assert "p.sideways = right ? 2 : 1;" in (SWITCH / "input.cpp").read_text()
+
+
+def test_sideways_shoulders_follow_the_actions():
+    assert sideways_map("kLeft") == ["Left", "Down", "Up", "Right", "ZL", "LeftSR", "LeftSL", "L"]
+    assert sideways_map("kRight") == ["A", "X", "B", "Y", "ZR", "RightSR", "RightSL", "R"]
+
+
+def test_the_stand_holds_a_sideways_joycon():
+    script = (ROOT / "sdk" / "harness" / "pad_script.cpp").read_text()
+    assert 'b == "SW"' in script and 'b == "SWR"' in script

@@ -1,6 +1,7 @@
 // pad 0 from a script, then GameInfo::pad as on Windows
 // SCRIPT file: lines of "frame buttons [frames held]", held 8 frames by default, # comments; buttons joined by +:
-// UP DOWN LEFT RIGHT START BACK A B X Y LT RT LS LSD LSL LSR (left stick up, down, left, right); a 2: prefix presses
+// UP DOWN LEFT RIGHT START BACK A B X Y LT RT LS LSD LSL LSR (left stick up, down, left, right), SW SWR (a lone left or
+// right Joy-Con held sideways); a 2: prefix presses
 // them on pad 1, which PLAYERS=2 connects
 // cmd in the run folder: "buttons [frames held]" pressed once from the frame it is read, then removed
 #include <cstdio>
@@ -62,6 +63,8 @@ void Apply(const std::string& s, Pad& p) {
         else if (b == "LSD") p.ly = -32767;
         else if (b == "LSL") p.lx = -32767;
         else if (b == "LSR") p.lx = 32767;
+        else if (b == "SW") p.sideways = 1;
+        else if (b == "SWR") p.sideways = 2;
     }
 }
 
