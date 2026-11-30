@@ -5,6 +5,7 @@
 #include <iterator>
 
 #include "core/log.h"
+#include "game/prompts.h"
 #include "game/sideways_data.h"
 
 namespace game {
@@ -62,6 +63,7 @@ void OnPad(int port, input::Pad& pad) {
     }
     if (++steady < kSteadyPolls || gpu::TextureVariant() == grip) return;
     gpu::SetTextureVariant(grip);
+    SetLayout(grip);
     LOGR("sideways: prompts for %s", kGrips[grip]);
 }
 

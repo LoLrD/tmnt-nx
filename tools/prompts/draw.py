@@ -55,6 +55,8 @@ GLYPHS = {
 CONSOLE_PANEL = (262, 96, 472, 394)
 CONSOLE_FRONT = (266, 120, 470, 239)
 CONSOLE_TOP = (266, 276, 470, 339)
+SIDEWAYS_BOX = (266, 170, 470, 262)
+SIDEWAYS_ART = {1: "joycon_left_side", 2: "joycon_right_side"}
 
 
 def key(target: Target) -> tuple[str, int]:
@@ -148,8 +150,11 @@ def place(image: Image.Image, art: str, box: tuple[int, int, int, int]) -> None:
     image.alpha_composite(shape, (left - 2 * HALO, top - 2 * HALO))
 
 
-def console(image: Image.Image) -> None:
+def console(image: Image.Image, side: int) -> None:
     backdrop(image, CONSOLE_PANEL)
+    if side:
+        place(image, f"{SIDEWAYS_ART[side]}.png", SIDEWAYS_BOX)
+        return
     place(image, "switch_front.png", CONSOLE_FRONT)
     place(image, "switch_top.png", CONSOLE_TOP)
 
@@ -179,7 +184,7 @@ def redraw(target: Target, original: Image.Image, side: int = 0) -> Image.Image:
     image = original.copy()
     name = key(target)
     if name == ("oppad", 18):
-        console(image)
+        console(image, side)
     if name in CHOICES:
         choice(image, side)
     for spot in BUBBLES.get(name, []):

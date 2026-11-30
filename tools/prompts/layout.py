@@ -1,3 +1,4 @@
+import json
 import struct
 import sys
 from dataclasses import dataclass
@@ -6,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.pipeline import GAME
-from tools.prompts.draw import CONSOLE_FRONT, CONSOLE_TOP
+from tools.prompts.draw import ART, CONSOLE_FRONT, CONSOLE_TOP, SIDEWAYS_ART, SIDEWAYS_BOX
 
 TABLE = 0x202688
 RDATA = (0x1D2FC0, 0x1C4000)
@@ -26,6 +27,10 @@ TRIGGER = (10.415, 0.9, 5.2)
 DOT = (10, 10)
 BAR = (20, 6)
 WORD = (32, 16)
+UPRIGHT = (6, 16)
+RENDER = (1600, 720)
+BUTTONS = ("B", "A", "X", "Y", "bumper", "trigger", "SL", "SR")
+SIZES = {"bumper": UPRIGHT, "SL": BAR}
 
 
 @dataclass(frozen=True)
@@ -74,6 +79,28 @@ def moves() -> list[Move]:
         Move(13, (0, 0, 16, 32), (0, 0, *WORD)),
         Move(15, (0, 0, 16, 32), (0, 0, *WORD)),
     ]
+
+
+def art_points(side: int) -> dict[str, tuple[float, float]]:
+    found = json.loads((ART / f"{SIDEWAYS_ART[side]}.json").read_text())
+    keys = [tuple(point) for name, point in found.items() if name.startswith("key")]
+    named = {name: tuple(point) for name, point in found.items() if not name.startswith("key")}
+    named["A"] = max(keys, key=lambda point: point[1])
+    named["Y"] = min(keys, key=lambda point: point[1])
+    named["X"] = min(keys, key=lambda point: point[0])
+    named["B"] = max(keys, key=lambda point: point[0])
+    return named
+
+
+def texture_point(x: float, y: float) -> tuple[int, int]:
+    left, top, right, bottom = SIDEWAYS_BOX
+    return spot(left + x / RENDER[0] * (right - left), top + y / RENDER[1] * (bottom - top))
+
+
+def sideways_moves(side: int) -> list[Move]:
+    points = art_points(side)
+    found = [Move(move.record, move.was, (*texture_point(*points[button]), *SIZES.get(button, DOT))) for move, button in zip(moves(), BUTTONS)]
+    return found + moves()[len(BUTTONS) :]
 
 
 def stored(move: Move) -> tuple[int, ...]:

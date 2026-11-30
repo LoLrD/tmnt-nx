@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.pipeline import ROOT
 from tools.prompts.draw import redraw
-from tools.prompts.layout import Move, moves
+from tools.prompts.layout import Move, moves, sideways_moves
 from tools.prompts.textures import TARGETS, Target, archive_bytes, load, locate
 
 HEADER = ROOT / "game" / "src" / "game" / "prompts_data.h"
@@ -21,7 +21,7 @@ BOTH = 3
 PALETTE_BYTES = 256 * 4
 OWN_PALETTE_PIXELS = 128 * 32
 SPARE = 16
-LINE = 24
+LINE = 32
 ZOOM = 3
 BACKDROP = (90, 90, 90, 255)
 
@@ -132,7 +132,7 @@ def patches() -> list[Patch]:
 
 
 def array(name: str, data: bytes) -> str:
-    lines = [", ".join(str(byte) for byte in data[start : start + LINE]) for start in range(0, len(data), LINE)]
+    lines = [",".join(str(byte) for byte in data[start : start + LINE]) for start in range(0, len(data), LINE)]
     return f"inline constexpr uint8_t {name}[] = {{\n    " + ",\n    ".join(lines) + ",\n};\n"
 
 
@@ -146,9 +146,13 @@ def numbers(values: tuple[int, int, int, int]) -> str:
     return "{" + ", ".join(str(value) for value in values) + "}"
 
 
+def layout_rows(found: list[Move], indent: str) -> str:
+    return "\n".join(f"{indent}{{0x{item.address:X}, {numbers(item.was)}, {numbers(item.now)}}}," for item in found)
+
+
 def render_layout(found: list[Move]) -> str:
-    rows = "\n".join(f"    {{0x{item.address:X}, {numbers(item.was)}, {numbers(item.now)}}}," for item in found)
-    return f"inline constexpr LayoutMove kLayout[] = {{\n{rows}\n}};\n"
+    sides = "\n".join(f"    {{\n{layout_rows(sideways_moves(side), '        ')}\n    }}," for side in SIDES)
+    return f"inline constexpr LayoutMove kLayout[] = {{\n{layout_rows(found, '    ')}\n}};\n\ninline constexpr LayoutMove kLayoutSideways[{len(SIDES)}][{len(found)}] = {{\n{sides}\n}};\n"
 
 
 def render_header(found: list[Patch]) -> str:

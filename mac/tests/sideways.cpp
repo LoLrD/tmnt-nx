@@ -1,9 +1,15 @@
 #include <cstdio>
 #include <vector>
 
+#include <cstring>
+
 #include "core/input.h"
+#include "game/prompts.h"
+#include "game/prompts_data.h"
 #include "game/sideways.h"
 #include "gpu/texture.h"
+#include "kernel/kernel.h"
+#include "kernel/memory.h"
 
 namespace {
 
@@ -58,9 +64,31 @@ bool Swap() {
     return !game::SwapPrompt(d, other.data(), bgra) && bgra.empty();
 }
 
+bool Holds(const game::LayoutMove* table, bool now) {
+    for (size_t i = 0; i < std::size(game::kLayout); i++)
+        if (std::memcmp(kernel::g_base + table[i].address, now ? table[i].now : table[i].was, sizeof(table[i].now))) return false;
+    return true;
+}
+
+bool Layout() {
+    if (!mem::Init() || !mem::Commit(0x00202000, 0x1000)) return false;
+    kernel::g_base = mem::Base();
+    for (const game::LayoutMove& move : game::kLayout) std::memcpy(kernel::g_base + move.address, move.was, sizeof(move.was));
+    game::SetLayout(1);
+    if (!Holds(game::kLayoutSideways[0], true)) return false;
+    game::SetLayout(2);
+    if (!Holds(game::kLayoutSideways[1], true)) return false;
+    game::SetLayout(0);
+    if (!Holds(game::kLayout, true)) return false;
+    kernel::W32(game::kLayout[0].address, 12345);
+    game::SetLayout(1);
+    return kernel::R32(game::kLayout[0].address) == 12345 && kernel::R32(game::kLayout[1].address) == uint32_t(game::kLayout[1].now[0]);
+}
+
 }  // namespace
 
 int main() {
+    if (!Layout()) return 4;
     if (!Grip()) return 1;
     if (!Pictures()) return 2;
     if (!Swap()) return 3;

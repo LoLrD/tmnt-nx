@@ -12,5 +12,6 @@ struct LayoutMove {
 
 void InstallPrompts();
 void MoveLayout();
+void SetLayout(uint32_t variant);
 
 }  // namespace game

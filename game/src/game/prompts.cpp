@@ -25,7 +25,19 @@ bool English() {
     return std::none_of(std::begin(kOtherPictures), std::end(kOtherPictures), [&](const char* other) { return code == other; });
 }
 
-bool Untouched(const LayoutMove& move) { return std::memcmp(kernel::g_base + move.address, move.was, sizeof(move.was)) == 0; }
+constexpr size_t kMoves = std::size(kLayout);
+
+const LayoutMove* Table(uint32_t variant) { return variant ? kLayoutSideways[variant - 1] : kLayout; }
+
+bool InMemory(const LayoutMove* table, bool now) {
+    return std::all_of(table, table + kMoves, [&](const LayoutMove& move) {
+        return std::memcmp(kernel::g_base + move.address, now ? move.now : move.was, sizeof(move.now)) == 0;
+    });
+}
+
+bool Known() {
+    return InMemory(kLayout, false) || InMemory(kLayout, true) || InMemory(kLayoutSideways[0], true) || InMemory(kLayoutSideways[1], true);
+}
 
 }  // namespace
 
@@ -34,13 +46,16 @@ void InstallPrompts() {
     gpu::SetTextureSwap(SwapPrompt);
 }
 
-void MoveLayout() {
+void SetLayout(uint32_t variant) {
     if (!English()) return;
-    if (!std::all_of(std::begin(kLayout), std::end(kLayout), Untouched)) {
+    if (!Known()) {
         LOGW("prompts: the controller screen layout is not the expected one, left as it is");
         return;
     }
-    for (const LayoutMove& move : kLayout) std::memcpy(kernel::g_base + move.address, move.now, sizeof(move.now));
+    const LayoutMove* table = Table(variant);
+    for (size_t i = 0; i < kMoves; i++) std::memcpy(kernel::g_base + table[i].address, table[i].now, sizeof(table[i].now));
 }
+
+void MoveLayout() { SetLayout(gpu::TextureVariant()); }
 
 }  // namespace game

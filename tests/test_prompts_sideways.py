@@ -4,6 +4,7 @@ import pytest
 
 from tools.prompts.build import SIDEWAYS_HEADER, guest_indices, histogram_key, render_sideways, sideways_entries
 from tools.prompts.draw import redraw
+from tools.prompts.layout import moves, sideways_moves, stored
 from tools.prompts.textures import TARGETS, load
 
 pytestmark = pytest.mark.game
@@ -44,3 +45,23 @@ def test_both_sides_cover_every_redrawn_target(entries):
 
 def test_sideways_header_matches_the_tool(entries):
     assert SIDEWAYS_HEADER.read_text() == render_sideways(entries)
+
+
+def test_sideways_moves_stay_on_the_screen():
+    for side in (1, 2):
+        for move in sideways_moves(side):
+            x, y, width, height = move.now
+            assert -256 < x < 256 and -256 < y < 256 and 0 < width <= 32 and 0 < height <= 32
+
+
+def test_sideways_moves_start_from_what_the_game_holds():
+    for side in (1, 2):
+        assert [stored(move) for move in sideways_moves(side)] == [move.was for move in sideways_moves(side)]
+        assert [move.address for move in sideways_moves(side)] == [move.address for move in moves()]
+
+
+def test_sideways_console_picture_is_in_the_table(entries):
+    console = next(target for target in TARGETS if target.entry == "oppad_xbox.txd" and target.image == 18)
+    key = histogram_key(guest_indices(console))
+    sides = sorted(entry.sides for entry in entries if (entry.width, entry.height, entry.key) == (512, 512, key))
+    assert sides == [1, 2]

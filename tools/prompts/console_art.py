@@ -1,12 +1,18 @@
+import json
 import math
 import sys
 from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Matrix, Vector
 
 OUT = Path(sys.argv[sys.argv.index("--") + 1])
+WHAT = sys.argv[sys.argv.index("--") + 2:] or ["console", "sideways"]
+SIDE_SIZE = (1600, 720)
+SIDE_SCALE = 11.6
+SIDE_LOOK = (7.0, -40.0, 15.0)
 WIDTH = 24.2
 HEIGHT = 10.2
 DEPTH = 1.4
@@ -128,6 +134,73 @@ def shot(name, location, aim, scale, size):
     bpy.ops.render.render(write_still=True)
 
 
+def rail(side, cap, rim):
+    x = side * (WIDTH - GRIP) / 2 - side * GRIP / 2
+    slab("rail", (x - side * 0.05, 0, 0), (0.1, DEPTH * 0.7, HEIGHT - 2.2), cap, 0.02)
+    upper, lower = ("SL", "SR") if side < 0 else ("SR", "SL")
+    return {
+        upper: slab(upper, (x - side * 0.14, 0, 2.9), (0.12, DEPTH * 0.5, 1.3), rim, 0.03),
+        lower: slab(lower, (x - side * 0.14, 0, -2.9), (0.12, DEPTH * 0.5, 1.3), rim, 0.03),
+    }
+
+
+def far_end(obj):
+    corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+    top = max(corner.z for corner in corners)
+    face = [corner for corner in corners if corner.z > top - 1e-3]
+    return sum(face, Vector()) / len(face)
+
+
+def aimed(location, aim, up):
+    forward = (Vector(aim) - Vector(location)).normalized()
+    right = forward.cross(Vector(up)).normalized()
+    return Matrix((right, right.cross(forward), -forward)).transposed().to_euler()
+
+
+def scene_reset():
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj)
+
+
+def sideways(side, shell, cap, rim):
+    scene_reset()
+    grip(side, shell, cap, rim)
+    buttons = rail(side, cap, rim)
+    centre = Vector((side * (WIDTH - GRIP) / 2, 0, 0))
+    lights()
+    up = (-side, 0, 0)
+    location = centre + Vector((-side * SIDE_LOOK[0], SIDE_LOOK[1], SIDE_LOOK[2]))
+    data = bpy.data.cameras.new("side")
+    data.type = "ORTHO"
+    data.ortho_scale = SIDE_SCALE
+    camera = bpy.data.objects.new("side", data)
+    camera.location = location
+    camera.rotation_euler = aimed(location, centre, up)
+    bpy.context.collection.objects.link(camera)
+    scene = bpy.context.scene
+    scene.camera = camera
+    scene.render.resolution_x, scene.render.resolution_y = SIDE_SIZE
+    name = f"joycon_{'left' if side < 0 else 'right'}_side"
+    scene.render.filepath = str(OUT / name)
+    bpy.ops.render.render(write_still=True)
+    bpy.context.view_layer.update()
+    points = {key.name.split(".")[0] + f"_{index}": key.matrix_world.translation for index, key in enumerate(o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("key"))}
+    points.update({name: obj.matrix_world.translation for name, obj in buttons.items()})
+    points["bumper"] = far_end(next(o for o in bpy.data.objects if o.name.startswith("shoulder")))
+    points["trigger"] = far_end(next(o for o in bpy.data.objects if o.name.startswith("trigger")))
+    pixels = {}
+    for button, point in points.items():
+        view = world_to_camera_view(scene, camera, point)
+        pixels[button] = [round(view.x * SIDE_SIZE[0], 1), round((1 - view.y) * SIDE_SIZE[1], 1)]
+    (OUT / f"{name}.json").write_text(json.dumps(pixels, indent=1, sort_keys=True) + "\n")
+
+
+def lights():
+    light("key", (-14, -30, 22), 9000, 20)
+    light("fill", (18, -26, -6), 2500, 24)
+    light("top", (0, 6, 40), 6000, 30)
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -144,14 +217,16 @@ def main():
     shell = material("shell", SHELL, 0.45)
     cap = material("cap", KEY, 0.35)
     rim = material("rim", (0.16, 0.16, 0.17), 0.5)
-    grip(-1.0, shell, cap, rim)
-    grip(1.0, shell, cap, rim)
-    tablet(material("slate", SLATE, 0.4), material("glass", GLASS, 0.5), material("panel", PANEL, 0.6, 0.5), cap)
-    light("key", (-14, -30, 22), 9000, 20)
-    light("fill", (18, -26, -6), 2500, 24)
-    light("top", (0, 6, 40), 6000, 30)
-    shot("switch_front", (0, -60, 0), (0, 0, 0), 25.2, (1600, 700))
-    shot("switch_top", (0, -18.54 + 0.3 * 0.951, 57.06 + 0.3 * 0.309), (0, 0.3 * 0.951, 0.3 * 0.309), 25.2, (1600, 370))
+    if "console" in WHAT:
+        grip(-1.0, shell, cap, rim)
+        grip(1.0, shell, cap, rim)
+        tablet(material("slate", SLATE, 0.4), material("glass", GLASS, 0.5), material("panel", PANEL, 0.6, 0.5), cap)
+        lights()
+        shot("switch_front", (0, -60, 0), (0, 0, 0), 25.2, (1600, 700))
+        shot("switch_top", (0, -18.54 + 0.3 * 0.951, 57.06 + 0.3 * 0.309), (0, 0.3 * 0.951, 0.3 * 0.309), 25.2, (1600, 370))
+    if "sideways" in WHAT:
+        sideways(-1.0, shell, cap, rim)
+        sideways(1.0, shell, cap, rim)
 
 
 main()
