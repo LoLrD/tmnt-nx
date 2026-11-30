@@ -29,7 +29,7 @@ BUBBLES = {
     ("oppad", 0): POPUP,
     ("option", 0): POPUP,
     ("option", 14): [(23, 15, 10, 12, "A")],
-    ("db_data", 1): [(24, 16, 11, 14, "B")],
+    ("db_data", 1): [(24, 16, 11, 14, "B", 1)],
     ("chrsel_sl.txd", 10): [(80, 151, 10, 12, "A"), (147, 151, 10, 12, "B")],
 }
 GLYPHS = {
@@ -76,9 +76,9 @@ def badge(letter: str, size: tuple[int, int]) -> Image.Image:
     return tile.resize(size, Image.LANCZOS)
 
 
-def bubble(image: Image.Image, cx: int, cy: int, rx: int, ry: int, letter: str) -> None:
+def bubble(image: Image.Image, cx: int, cy: int, rx: int, ry: int, letter: str, left: int = 0) -> None:
     erase(image, cx, cy, rx + 1, ry + 1)
-    image.alpha_composite(badge(letter, (2 * rx + 1, 2 * ry + 1)), (cx - rx, cy - ry))
+    image.alpha_composite(badge(letter, (2 * rx + 1, 2 * ry + 1)), (cx - left - rx, cy - ry))
 
 
 def glyphs(image: Image.Image, text: str, canvas: tuple[int, int], fitted: tuple[int, int]) -> None:
