@@ -53,6 +53,7 @@ TARGETS: tuple[Target, ...] = (
     Target("TMNTE.DAT", "option_xbox.txd", 0, 256, 256, 8, "52ec8bc7c78886490fe9c4612cc605aba262eb08"),
     Target("TMNTE.DAT", "option_xbox.txd", 14, 128, 32, 8, "bf8bb0294a2a5740fa3f8d041bba4d74070b0182"),
     Target("TMNTE.DAT", "db_data_xbox.txd", 1, 128, 32, 8, "ba848dba2697725fbcf5517c187100a3f5e3f6d1"),
+    Target("TMNTE.DAT", "chrsel_sl.txd", 10, 256, 256, 8, "5601f048c69c3dea30ab9e0a0c2a98b36be99091"),
 )
 
 

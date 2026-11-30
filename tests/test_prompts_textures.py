@@ -16,7 +16,8 @@ def test_every_target_is_the_texture_we_looked_at():
 @pytest.mark.game
 def test_targets_cover_the_screens_found():
     entries = {(target.archive, target.entry) for target in TARGETS}
-    assert entries == {("TMNTE.DAT", f"{name}_xbox.txd") for name in ("menu", "oppad", "pause", "stage_sel", "option", "db_data")}
+    platform = {("TMNTE.DAT", f"{name}_xbox.txd") for name in ("menu", "oppad", "pause", "stage_sel", "option", "db_data")}
+    assert entries == platform | {("TMNTE.DAT", "chrsel_sl.txd")}
 
 
 @pytest.mark.game
