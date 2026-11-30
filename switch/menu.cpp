@@ -272,8 +272,8 @@ void Input(uint64_t b, const input::Pad& p) {
     static uint64_t next_repeat = 0;
     unsigned k = 0;
     uint64_t t = NowMs();
-    // tmnt-nx: a lone sideways Joy-Con has no A or B and its arrows are its face buttons: the stick moves, the bottom
-    // button (Xbox A) confirms and the right one (Xbox B) goes back
+    // tmnt-nx: a lone sideways Joy-Con has no A or B and its arrows are its face buttons: the stick moves, the right
+    // button (Xbox A) confirms and the bottom one (Xbox B) goes back
     const bool side = p.sideways;
     const uint64_t pad = side ? 0 : b;
     if ((pad & HidNpadButton_Up) || p.ly > 16000) k |= K_UP;

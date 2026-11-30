@@ -3,8 +3,8 @@ from collections import Counter
 import pytest
 
 from tools.prompts.build import SIDEWAYS_HEADER, guest_indices, histogram_key, render_sideways, sideways_entries
-from tools.prompts.draw import redraw
-from tools.prompts.layout import moves, sideways_moves, stored
+from tools.prompts.draw import DIAMOND, redraw
+from tools.prompts.layout import art_points, moves, sideways_moves, stored
 from tools.prompts.textures import TARGETS, load
 
 pytestmark = pytest.mark.game
@@ -65,3 +65,11 @@ def test_sideways_console_picture_is_in_the_table(entries):
     key = histogram_key(guest_indices(console))
     sides = sorted(entry.sides for entry in entries if (entry.width, entry.height, entry.key) == (512, 512, key))
     assert sides == [1, 2]
+
+
+def test_sideways_face_buttons_sit_where_a_switch_pad_has_them():
+    assert DIAMOND == {"A": (1, 0), "B": (0, 1), "X": (0, -1), "Y": (-1, 0)}
+    for side in (1, 2):
+        points = art_points(side)
+        assert points["A"][0] > points["B"][0] > points["Y"][0]
+        assert points["B"][1] > points["A"][1] > points["X"][1]

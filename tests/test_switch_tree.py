@@ -85,8 +85,8 @@ def test_a_lone_joycon_reports_its_side():
 
 
 def test_sideways_shoulders_follow_the_actions():
-    assert sideways_map("kLeft") == ["Left", "Down", "Up", "Right", "ZL", "LeftSR", "LeftSL", "L"]
-    assert sideways_map("kRight") == ["A", "X", "B", "Y", "ZR", "RightSR", "RightSL", "R"]
+    assert sideways_map("kLeft") == ["Down", "Left", "Right", "Up", "ZL", "LeftSR", "LeftSL", "L"]
+    assert sideways_map("kRight") == ["X", "A", "Y", "B", "ZR", "RightSR", "RightSL", "R"]
 
 
 def test_the_stand_holds_a_sideways_joycon():

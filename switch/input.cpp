@@ -31,15 +31,16 @@ int g_single[4] = {-1, -1, -1, -1};  // the port's pad is a lone Joy-Con: 0 left
 bool g_stopped = false;  // HID is about to close: no more calls into it
 
 // A Joy-Con on its own, held sideways (the hold type is horizontal), rail to the player: its four buttons make the
-// diamond, turned a quarter. The left one's arrows: Left at the bottom (Xbox A), Down on the right (B), Up on the
-// left (X), Right on top (Y); the right one's: A at the bottom, X on the right, B on the left, Y on top. tmnt-nx: SL,
-// now a shoulder, is the left trigger (dash) and SR the white button (special attack); at the far end L/R is the right
-// trigger (air juggling) and ZL/ZR the black button (shuriken change); - or + is Start and the stick's click Back. HID
-// does not turn the stick for this hold: Read turns it a quarter, as the diamond.
+// diamond, turned a quarter. tmnt-nx: they follow a Switch pad's places, as the letters of a pair do: on the right
+// the Xbox A (confirm), at the bottom B (back), on top X, on the left Y. The left one's arrows: Down on the right,
+// Left at the bottom, Right on top, Up on the left; the right one's: X on the right, A at the bottom, Y on top, B on
+// the left. SL, now a shoulder, is the left trigger (dash) and SR the white button (special attack); at the far end
+// L/R is the right trigger (air juggling) and ZL/ZR the black button (shuriken change); - or + is Start and the
+// stick's click Back. HID does not turn the stick for this hold: Read turns it a quarter, as the diamond.
 void ReadSingle(bool right, u64 b, Pad& p) {
-    constexpr u64 kLeft[8] = {HidNpadButton_Left, HidNpadButton_Down,   HidNpadButton_Up,     HidNpadButton_Right,
+    constexpr u64 kLeft[8] = {HidNpadButton_Down, HidNpadButton_Left,   HidNpadButton_Right,  HidNpadButton_Up,
                               HidNpadButton_ZL,   HidNpadButton_LeftSR, HidNpadButton_LeftSL, HidNpadButton_L};
-    constexpr u64 kRight[8] = {HidNpadButton_A,  HidNpadButton_X,       HidNpadButton_B,       HidNpadButton_Y,
+    constexpr u64 kRight[8] = {HidNpadButton_X,  HidNpadButton_A,       HidNpadButton_Y,       HidNpadButton_B,
                                HidNpadButton_ZR, HidNpadButton_RightSR, HidNpadButton_RightSL, HidNpadButton_R};
     const u64* map = right ? kRight : kLeft;
     p.sideways = right ? 2 : 1;

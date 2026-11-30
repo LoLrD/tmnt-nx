@@ -85,10 +85,10 @@ def art_points(side: int) -> dict[str, tuple[float, float]]:
     found = json.loads((ART / f"{SIDEWAYS_ART[side]}.json").read_text())
     keys = [tuple(point) for name, point in found.items() if name.startswith("key")]
     named = {name: tuple(point) for name, point in found.items() if not name.startswith("key")}
-    named["A"] = max(keys, key=lambda point: point[1])
-    named["Y"] = min(keys, key=lambda point: point[1])
-    named["X"] = min(keys, key=lambda point: point[0])
-    named["B"] = max(keys, key=lambda point: point[0])
+    named["A"] = max(keys, key=lambda point: point[0])
+    named["B"] = max(keys, key=lambda point: point[1])
+    named["X"] = min(keys, key=lambda point: point[1])
+    named["Y"] = min(keys, key=lambda point: point[0])
     return named
 
 
