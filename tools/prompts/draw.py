@@ -19,10 +19,11 @@ FACE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 GLOW = (0, 220, 0, 255)
 INK = (0, 0, 0, 255)
-DIM = (120, 120, 126, 255)
+DIM = (92, 92, 98, 255)
 DIAMOND = {"A": (0, 1), "B": (1, 0), "X": (-1, 0), "Y": (0, -1)}
-SPREAD = 58
-DOT = 27
+SPREAD = 60
+DOT = 21
+LIT = 36
 
 SELECT = (10, 13)
 POPUP = [(75, 147, 10, 12, "A"), (143, 147, 11, 13, "B")]
@@ -99,7 +100,8 @@ def diamond(letter: str, size: tuple[int, int]) -> Image.Image:
     pen.ellipse((24, 24, TILE - 25, TILE - 25), fill=BADGE)
     for name, (across, down) in DIAMOND.items():
         x, y = TILE / 2 + across * SPREAD, TILE / 2 + down * SPREAD
-        pen.ellipse((x - DOT, y - DOT, x + DOT, y + DOT), fill=FACE if name == letter else DIM)
+        radius = LIT if name == letter else DOT
+        pen.ellipse((x - radius, y - radius, x + radius, y + radius), fill=FACE if name == letter else DIM)
     return tile.resize(size, Image.LANCZOS)
 
 
