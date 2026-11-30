@@ -16,7 +16,7 @@ remote_size() { ftp_curl --head "$FTP_BASE$SD_DIR/$1" 2>/dev/null | tr -d '\r' |
 
 put_game() {
     (cd -L "$GAME" && find -L . -type f | sed 's#^\./##' | sort) | while IFS= read -r file; do
-        if [ "$(remote_size "game/$file")" = "$(stat -L -f %z "$GAME/$file")" ]; then
+        if [ "$(remote_size "game/$file")" = "$(wc -c < "$GAME/$file" | tr -d " ")" ]; then
             continue
         fi
         echo "game/$file" >&2
