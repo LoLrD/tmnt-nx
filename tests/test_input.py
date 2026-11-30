@@ -11,7 +11,6 @@ MENU_FRAME = 4900
 MENU_END = MENU_FRAME + 200
 MENU_SECONDS = 90
 TWO_PLAYERS_SCRIPT = ROOT / "tools" / "scripts" / "two_players.pad"
-TWO_PLAYERS_MENU = 3150
 TWO_PLAYERS_CHOSEN = 4000
 
 
@@ -34,6 +33,11 @@ def test_start_on_the_title_screen_opens_the_menu(headless):
 
 @pytest.mark.run
 def test_second_player_joins_the_story(headless):
-    result = run_game(MENU_SECONDS, {"REF": "50", "PLAYERS": "2"}, TWO_PLAYERS_SCRIPT, until_frame=TWO_PLAYERS_CHOSEN + 50)
-    played_to(result, TWO_PLAYERS_CHOSEN)
-    assert difference(frame_at(TWO_PLAYERS_MENU), frame_at(TWO_PLAYERS_CHOSEN)) > 20
+    alone = run_game(MENU_SECONDS, {"REF": "50"}, TWO_PLAYERS_SCRIPT, until_frame=TWO_PLAYERS_CHOSEN + 50)
+    played_to(alone, TWO_PLAYERS_CHOSEN)
+    assert "players: the game asks for 2" in alone.log
+    menu = frame_at(TWO_PLAYERS_CHOSEN)
+    pair = run_game(MENU_SECONDS, {"REF": "50", "PLAYERS": "2"}, TWO_PLAYERS_SCRIPT, until_frame=TWO_PLAYERS_CHOSEN + 50)
+    played_to(pair, TWO_PLAYERS_CHOSEN)
+    assert "players: the game asks" not in pair.log
+    assert difference(menu, frame_at(TWO_PLAYERS_CHOSEN)) > 20
