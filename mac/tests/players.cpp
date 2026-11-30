@@ -1,5 +1,6 @@
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <thread>
 
 #include "game/players.h"
@@ -60,6 +61,15 @@ int main() {
     if (game::ShownPlayers(1) != 1) return 11;
     game::LeavePlayersScreen();
     if (game::ShownPlayers(1) != 2) return 12;
+    Rest();
+    if (game::SkipReconnectPrompt(0)) return 13;
+    if (game::SkipReconnectPrompt(1)) return 14;
+    setenv("PLAYERS", "2", 1);
+    if (!game::SkipReconnectPrompt(1) || !game::SkipReconnectPrompt(1)) return 15;
+    unsetenv("PLAYERS");
+    if (!game::SkipReconnectPrompt(1)) return 16;
+    Rest();
+    if (game::SkipReconnectPrompt(1)) return 17;
     std::puts("ok");
     return 0;
 }

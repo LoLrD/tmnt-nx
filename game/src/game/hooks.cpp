@@ -48,3 +48,9 @@ X86_FUNC(sub_00037FF0) {
     __imp__sub_00037FF0(ctx, base);
     W32(options + kFlags, R32(options + kFlags) | kAutoSave);
 }
+
+X86_EXTERN_FUNC(__imp__sub_0003B290);
+X86_FUNC(sub_0003B290) {
+    if (!game::SkipReconnectPrompt(R32(ctx.esp + 4))) return __imp__sub_0003B290(ctx, base);
+    ctx.esp += 4;
+}

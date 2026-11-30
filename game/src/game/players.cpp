@@ -20,6 +20,7 @@ std::atomic<int64_t> g_pressed{0};
 bool g_down = false;
 Clock::time_point g_quiet_until{};
 bool g_honest = false;
+Clock::time_point g_rejoined_until{};
 
 int64_t Ticks(Clock::time_point at) { return at.time_since_epoch().count(); }
 
@@ -60,5 +61,14 @@ void OnPlayersScreen(uint32_t screen) {
 void LeavePlayersScreen() { g_honest = false; }
 
 uint32_t ShownPlayers(uint32_t connected) { return g_honest ? connected : std::max(connected, 2u); }
+
+bool SkipReconnectPrompt(uint32_t player) {
+    if (!player) return false;
+    const Clock::time_point now = Clock::now();
+    if (now < g_rejoined_until) return true;
+    if (app::RequestPlayers(int(player) + 1) <= int(player)) return false;
+    g_rejoined_until = now + kQuiet;
+    return true;
+}
 
 }  // namespace game

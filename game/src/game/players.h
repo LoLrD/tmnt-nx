@@ -13,5 +13,6 @@ bool WantsSecondPlayer(uint32_t screen);
 void OnPlayersScreen(uint32_t screen);
 void LeavePlayersScreen();
 uint32_t ShownPlayers(uint32_t connected);
+bool SkipReconnectPrompt(uint32_t player);
 
 }  // namespace game
