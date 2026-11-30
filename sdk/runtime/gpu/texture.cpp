@@ -380,6 +380,18 @@ void DecodeLevel(const TextureDesc& d, uint32_t level, uint32_t face, const uint
     for (uint32_t x = 0; x < w; x++) xo[x] = Deposit(x, mx);
     for (uint32_t y = 0; y < h; y++) yo[y] = Deposit(y, my);
     for (uint32_t k = 0; k < z; k++) zo[k] = Deposit(k, mz);
+    if (f.bits == 32 && z == 1 && (d.format == 0x06 || d.format == 0x07)) {
+        // tmnt-nx: whole 32 bit texels, a film frame of 1024x512 is one of these every frame of the film
+        const uint32_t alpha = d.format == 0x07 ? 0xFF000000u : 0;
+        uint32_t* o = reinterpret_cast<uint32_t*>(out.data());
+        for (uint32_t y = 0; y < h; y++)
+            for (uint32_t x = 0; x < w; x++) {
+                uint32_t c;
+                std::memcpy(&c, src + size_t(xo[x] | yo[y]) * 4, 4);
+                *o++ = c | alpha;
+            }
+        return;
+    }
     for (uint32_t k = 0; k < z; k++)
         for (uint32_t y = 0; y < h; y++)
             for (uint32_t x = 0; x < w; x++) {
