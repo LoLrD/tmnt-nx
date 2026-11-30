@@ -63,6 +63,7 @@ bool g_stopped = false;
 
 constexpr uint32_t kSlots = 3;
 constexpr uint32_t kUploadMb = 32;   // per slot: vertices, indices, constants, texture staging
+constexpr uint64_t kStaleFrames = 8;  // frames a target may go unused and still be read back (as the D3D12 renderer)
 constexpr uint32_t kUboRange = 3072;  // b0 and b1: 192 vertex constants, DrawConstants under it
 constexpr DkImageFormat kBgra = DkImageFormat_BGRA8_Unorm;
 constexpr DkImageFormat kDepthFormat = DkImageFormat_Z24S8;
@@ -315,6 +316,8 @@ struct Target {
     uint64_t epoch = 0, sig = 0;
     uint64_t seen = 0;  // DirtyEpochNow at the last check
     bool drawn = false;
+    uint64_t used = 0;  // the frame it was last a draw's target
+    uint32_t bits = 0;  // per pixel of the title's surface; a read-back writes 32
     std::vector<uint8_t> read;
     Image fb;  // copy read by draws that sample the target they render to
 };
@@ -526,6 +529,7 @@ private:
     void SaveShot(Target& t, Image* shown);
     void DiagCycle();  // Shadow-nx: switch-test2's settings cycle
     void SyncLocked(uint32_t data);
+    bool Readable(const Target& t) const;
     void LogPerf();
 
     dk::Device device_;
@@ -1206,12 +1210,16 @@ void DekoBackend::ReleaseTarget(std::unordered_map<uint64_t, Target>::iterator i
 Target* DekoBackend::EnsureTarget(const Surface& s, bool depth) {
     if (!s.header) return nullptr;
     TargetMemo& memo = target_memo_[depth];
-    if (memo.t && !std::memcmp(&memo.s, &s, sizeof(s))) return memo.t;
+    if (memo.t && !std::memcmp(&memo.s, &s, sizeof(s))) {
+        memo.t->used = presents_;
+        return memo.t;
+    }
     uint32_t data = mem::VirtualFromPhysical(s.data), gw, gh;
     SurfaceSize(s, gw, gh);
     uint64_t key = TargetMapKey(data, depth);
     auto it = targets_.find(key);
     if (it != targets_.end() && it->second.gw == gw && it->second.gh == gh) {
+        it->second.used = presents_;
         memo = {s, &it->second};
         return &it->second;
     }
@@ -1228,7 +1236,10 @@ Target* DekoBackend::EnsureTarget(const Surface& s, bool depth) {
         return nullptr;
     }
     t.data = data;
+    t.used = presents_;
     t.bytes = depth ? gw * gh * 4 : GuestPitch(gw) * gh;
+    TextureDesc d;
+    if (DescribeSurface(s, d)) t.bits = Format(d.format).bits;
     t.epoch = DirtyEpoch(data);
     t.sig = MemSig(data, t.bytes);
     Target& ref = targets_[key];
@@ -1595,7 +1606,9 @@ uint32_t DekoBackend::BindTexture(const State& s, int stage, DrawTextures& stage
     info.kind = TextureKind(d);
     info.rect = d.linear;
     auto tit = targets_.find(TargetMapKey(d.data, fi.depth));
-    if (tit != targets_.end() && !d.cube && d.depth == 1 && !fi.compressed)
+    // other pixels than the target's: the title freed it and a texture is at this address now
+    bool target = tit != targets_.end() && tit->second.gw == d.width && tit->second.gh == d.height && tit->second.bits == fi.bits;
+    if (target && !d.cube && d.depth == 1 && !fi.compressed)
         return BindTargetTexture(s, stage, d, tit->second, true, stages);
     return BindGuestTexture(s, stage, d, fi, stages);
 }
@@ -2017,9 +2030,12 @@ void DekoBackend::Sync(uint32_t data, uint32_t) {
     SyncLocked(data);
 }
 
+// not one long unused (the title freed it and other data is at this address now), nor one of 16 bit pixels
+bool DekoBackend::Readable(const Target& t) const { return t.bits == 32 && presents_ - t.used <= kStaleFrames; }
+
 void DekoBackend::SyncLocked(uint32_t data) {
     auto it = targets_.find(TargetMapKey(data, false));
-    if (it == targets_.end() || !it->second.drawn) return;
+    if (it == targets_.end() || !it->second.drawn || !Readable(it->second)) return;
     Target& t = it->second;
     Image down;
     Image* src = CopySource(t, down);
@@ -2070,7 +2086,7 @@ bool DekoBackend::DeliverLate(uint32_t data) {
 void DekoBackend::RecordLate(uint32_t data) {
     DK_GATE();
     auto it = targets_.find(TargetMapKey(data, false));
-    if (it == targets_.end()) return;
+    if (it == targets_.end() || !Readable(it->second)) return;
     Target& t = it->second;
     t.sig = MemSig(t.data, t.bytes);
     t.read.clear();
