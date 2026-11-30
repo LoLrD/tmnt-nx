@@ -41,6 +41,10 @@ def test_no_large_files_tracked():
     assert large == []
 
 
+def test_game_pictures_are_not_tracked():
+    assert git("ls-files", "*_data.h").stdout == ""
+
+
 @pytest.mark.parametrize("path", MUST_BE_IGNORED)
 def test_output_locations_are_ignored(path):
     assert git("check-ignore", "-q", "--no-index", path).returncode == 0

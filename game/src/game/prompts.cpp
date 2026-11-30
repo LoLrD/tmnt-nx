@@ -7,11 +7,11 @@
 
 #include "app/app.h"
 #include "core/log.h"
-#include "game/prompts_data.h"
 #include "game/sideways.h"
 #include "gpu/texture.h"
 #include "kernel/kernel.h"
 #include "kernel/read_patch.h"
+#include "prompts_data.h"
 
 namespace game {
 

@@ -6,11 +6,11 @@
 
 #include "core/input.h"
 #include "game/prompts.h"
-#include "game/prompts_data.h"
 #include "game/sideways.h"
 #include "gpu/texture.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
+#include "prompts_data.h"
 
 namespace {
 

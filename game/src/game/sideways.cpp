@@ -8,7 +8,7 @@
 #include "core/log.h"
 #include "game/players.h"
 #include "game/prompts.h"
-#include "game/sideways_data.h"
+#include "sideways_data.h"
 
 namespace game {
 

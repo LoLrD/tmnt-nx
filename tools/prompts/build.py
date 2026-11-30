@@ -7,14 +7,14 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools.pipeline import ROOT
+from tools.pipeline import GENERATED, ROOT
 from tools.prompts.draw import redraw
 from tools.prompts.layout import Move, moves, sideways_moves
 from tools.prompts.textures import TARGETS, Target, archive_bytes, load, locate
 
-HEADER = ROOT / "game" / "src" / "game" / "prompts_data.h"
+HEADER = GENERATED / "prompts_data.h"
 PREVIEW = ROOT / "out" / "prompts" / "preview.png"
-SIDEWAYS_HEADER = ROOT / "game" / "src" / "game" / "sideways_data.h"
+SIDEWAYS_HEADER = GENERATED / "sideways_data.h"
 SIDEWAYS_PREVIEW = ROOT / "out" / "prompts" / "preview_sideways.png"
 SIDES = (1, 2)
 BOTH = 3
@@ -279,6 +279,7 @@ def sideways_pairs() -> list[tuple[Image.Image, Image.Image]]:
 
 
 def main() -> None:
+    HEADER.parent.mkdir(parents=True, exist_ok=True)
     HEADER.write_text(render_header(patches()))
     preview(PREVIEW, [(load(target), shown(target)) for target in redrawn()])
     SIDEWAYS_HEADER.write_text(render_sideways(sideways_entries()))
