@@ -1,3 +1,17 @@
+Teenage Mutant Ninja Turtles - Nintendo Switch homebrew port (tmnt-nx)
+
+tmnt.nro contains code translated from the game's default.xbe by the recompiler, and pictures redrawn from the game's
+own at build time. It contains none of the game's data files: the player copies them from their own disc. Teenage
+Mutant Ninja Turtles (2003) is (c) Konami; "Teenage Mutant Ninja Turtles" is a trademark of Viacom International Inc.
+This project has no relation to Konami, Paramount, Microsoft or Nintendo.
+
+tmnt-nx is built on Shadow-nx (https://github.com/FurryLilManChild/Shadow-nx, commit d22e701, GPL-3.0), whose notice
+follows unchanged. tmnt-nx's own code is licensed under the GNU General Public License version 3 (LICENSE), as theirs
+is.
+
+
+==================== Shadow-nx's notice ====================
+
 Shadow the Hedgehog - Nintendo Switch homebrew port (Shadow-nx)
 
 shadow.nro contains code translated from the game's default.xbe by the recompiler. It contains none of the game's
