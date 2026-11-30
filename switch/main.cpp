@@ -66,7 +66,7 @@ void WindowPixels(int& w, int& h) {
 }  // namespace host
 
 namespace {
-// buttons_by_name in the settings file: false (default) maps the face buttons by position, true by their letter
+// buttons_by_letter in the settings file: true (default) maps the face buttons by their letter, false by position
 bool g_buttons_by_name = true;
 // renderer in the settings file: "deko3d" (the console's own API, the default) or "vulkan" (NVK)
 std::string g_renderer = "deko3d";
@@ -116,7 +116,7 @@ toml::table Table() {
                   {"xbox_720p", s.xbox_720p},
                   {"language", s.language},
                   {"anisotropic_filtering", int64_t(s.aniso)},
-                  {"buttons_by_name", g_buttons_by_name},
+                  {"buttons_by_letter", g_buttons_by_name},
                   {"renderer", g_renderer},
                   {"smaa", g_smaa},
                   {"frame_pacing", g_frame_pacing},
@@ -189,7 +189,7 @@ void Load() {
     s.xbox_720p = t["xbox_720p"].value_or(s.xbox_720p);
     s.language = t["language"].value_or(s.language);
     s.aniso = t["anisotropic_filtering"].value_or(s.aniso);
-    g_buttons_by_name = t["buttons_by_name"].value_or(g_buttons_by_name);
+    g_buttons_by_name = t["buttons_by_letter"].value_or(g_buttons_by_name);
     g_renderer = t["renderer"].value_or(g_renderer);
     if (g_renderer != "vulkan") g_renderer = "deko3d";
     g_dk_cached_upload = t["deko3d_cached_upload"].value_or(g_dk_cached_upload);

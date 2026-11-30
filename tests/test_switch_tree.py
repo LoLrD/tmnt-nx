@@ -59,3 +59,9 @@ def test_a_target_is_reused_only_with_its_own_pixel_size():
 def test_markers_move_only_over_the_english_picture():
     prompts = (ROOT / "game" / "src" / "game" / "prompts.cpp").read_text()
     assert "if (!English()) return;" in prompts[prompts.index("void MoveLayout()") :]
+
+
+def test_a_saved_layout_by_position_is_not_read_as_ours():
+    main = (SWITCH / "main.cpp").read_text()
+    assert 't["buttons_by_letter"]' in main
+    assert '"buttons_by_name"' not in main

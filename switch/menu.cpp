@@ -22,7 +22,7 @@
 
 // the menu's settings, kept in the settings file through the game's options (game/src/common/game_info.cpp)
 namespace shadow {
-extern uint32_t g_button_map;   // 0: by buttons_by_name; else 8 nibbles, each a Switch button slot + 1
+extern uint32_t g_button_map;   // 0: by buttons_by_letter; else 8 nibbles, each a Switch button slot + 1
 extern bool g_invert_x, g_invert_y, g_fps_counter;
 extern uint32_t g_stick_response;  // left stick left/right: 0 linear, 1 gentle, 2 gentler
 }

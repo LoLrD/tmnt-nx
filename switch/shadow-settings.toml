@@ -67,10 +67,10 @@ language = "auto"
 # still; 0 = only what the game asks for.
 anisotropic_filtering = 2
 
-# A/B/X/Y: false (default) = by position, as on an Xbox controller: bottom B = Xbox A, right A = Xbox B,
-# left Y = Xbox X, top X = Xbox Y (the button the game shows sits where you press). true = by letter (A = Xbox A).
+# A/B/X/Y: true (default) = by letter (A = Xbox A), the letter the game shows is the button you press.
+# false = by position, as on an Xbox controller: bottom B = Xbox A, right A = Xbox B, left Y = Xbox X, top X = Xbox Y.
 # L and R are the Xbox L and R triggers; ZL and ZR are the Xbox controller's white and black buttons.
-buttons_by_name = false
+buttons_by_letter = true
 
 # Clocks in MHz (0 = the console's own, untouched). Applied at start and when docking or undocking, and the console's
 # are restored on exit. Caps: CPU 1785, GPU 921, memory 1600 (the official maximums).
@@ -99,7 +99,7 @@ render_spin_us = 0
 saltynx = true
 
 # The port menu's settings (+ and - together open the menu, which changes and saves these):
-# button_map: 0 = as buttons_by_name; otherwise the menu's own map of the buttons.
+# button_map: 0 = as buttons_by_letter; otherwise the menu's own map of the buttons.
 button_map = 0
 # The camera (right stick), left/right and up/down.
 invert_camera_x = false
