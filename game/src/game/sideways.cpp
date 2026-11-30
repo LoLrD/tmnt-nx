@@ -15,10 +15,19 @@ namespace {
 
 constexpr uint32_t kP8 = 0x0B;
 constexpr const char* kGrips[] = {"letters", "left", "right"};
+constexpr int kStickDpad = 16000;
+constexpr uint16_t kUp = 1, kDown = 2, kLeft = 4, kRight = 8;
 
 bool OurSize(uint32_t width, uint32_t height) {
     return std::any_of(std::begin(kSideways), std::end(kSideways),
                        [&](const SidewaysPicture& picture) { return picture.width == width && picture.height == height; });
+}
+
+void StickToDpad(input::Pad& pad) {
+    if (pad.ly > kStickDpad) pad.buttons |= kUp;
+    if (pad.ly < -kStickDpad) pad.buttons |= kDown;
+    if (pad.lx < -kStickDpad) pad.buttons |= kLeft;
+    if (pad.lx > kStickDpad) pad.buttons |= kRight;
 }
 
 }  // namespace
@@ -59,6 +68,7 @@ bool SwapPrompt(const gpu::TextureDesc& d, const uint8_t* guest, std::vector<uin
 void OnPad(int port, input::Pad& pad) {
     static uint8_t grip = 0;
     static int steady = 0;
+    if (pad.sideways) StickToDpad(pad);
     if (port != 0 || !pad.connected) return;
     NoteConfirm(pad.analog[0] != 0);
     if (pad.sideways != grip) {

@@ -42,6 +42,16 @@ bool Grip() {
     return gpu::TextureVariant() == 0;
 }
 
+bool Dpad() {
+    input::Pad side = Pad(true, 1), pair = Pad(true, 0);
+    side.lx = -30000;
+    side.ly = 30000;
+    pair.lx = -30000;
+    game::OnPad(1, side);
+    game::OnPad(1, pair);
+    return side.buttons == (1 | 4) && pair.buttons == 0;
+}
+
 bool Pictures() {
     const uint8_t texture[16] = {0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2};
     const uint32_t key = game::HistogramKey(texture, sizeof texture);
@@ -90,6 +100,7 @@ bool Layout() {
 int main() {
     if (!Layout()) return 4;
     if (!Grip()) return 1;
+    if (!Dpad()) return 5;
     if (!Pictures()) return 2;
     if (!Swap()) return 3;
     std::puts("ok");
