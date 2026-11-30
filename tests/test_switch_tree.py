@@ -120,3 +120,9 @@ def test_port_menu_confirms_and_cancels_on_a_sideways_joycon():
 
 def test_both_players_can_open_the_port_menu():
     assert "constexpr int kMenuPorts = 2;" in (SWITCH / "menu.cpp").read_text()
+
+
+def test_the_port_menu_keeps_the_grip_it_hides():
+    menu = (SWITCH / "menu.cpp").read_text()
+    quiet = menu[menu.index("if (g_open || quiet[port]) {") :]
+    assert "p.sideways = sideways;" in quiet[: quiet.index("return;")]

@@ -423,8 +423,10 @@ void OnPad(int port, input::Pad& p) {
         if (quiet[port] && !g_open && !(b & kAny)) quiet[port] = false;
         if (g_open || quiet[port]) {
             const bool connected = p.connected;
+            const uint8_t sideways = p.sideways;
             p = input::Pad{};
             p.connected = connected;
+            p.sideways = sideways;
             return;
         }
     }
