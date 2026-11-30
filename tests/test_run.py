@@ -2,24 +2,65 @@ import time
 
 import pytest
 
-from tools.pipeline import GAME
-from tools.run import RUN_DIR, RunResult, changed, clean, frames_in, played_to, run_game, snapshot, stop_reason
+import tools.run as run
+from tools.run import RunResult, changed, clean, frames_in, played_to, run_game, snapshot, stop_reason
+
+FRAMES = """#!/bin/sh
+mkdir -p logs
+echo "memory: guest space at 0x7000000000" >> logs/stub.log
+frame=0
+while :; do
+    frame=$((frame + 60))
+    echo "renderer: frame $frame" >> logs/stub.log
+    sleep 0.1
+done
+"""
 
 
-@pytest.mark.game
-def test_run_returns_within_the_time_limit(headless):
+@pytest.fixture
+def fake_game(tmp_path, monkeypatch):
+    (tmp_path / "game" / "assets").mkdir(parents=True)
+    monkeypatch.setattr(run, "RUN_DIR", tmp_path / "run")
+    monkeypatch.setattr(run, "GAME", tmp_path / "game")
+
+    def install(script: str) -> None:
+        program = tmp_path / "game.sh"
+        program.write_text(script)
+        program.chmod(0o755)
+        monkeypatch.setattr(run, "HEADLESS", program)
+
+    return install
+
+
+def test_run_returns_within_the_time_limit(fake_game):
+    fake_game(FRAMES)
     started = time.monotonic()
-    result = run_game(5)
-    assert time.monotonic() - started < 12
+    result = run_game(1)
+    assert time.monotonic() - started < 5
+    assert result.returncode is None
     assert "memory: guest space at" in result.log
 
 
-@pytest.mark.game
-def test_run_writes_only_to_the_run_folder(headless):
-    before = snapshot(GAME / "assets")
-    run_game(5)
-    assert changed(before, snapshot(GAME / "assets")) == []
-    assert (RUN_DIR / "logs").is_dir()
+def test_run_stops_as_soon_as_it_reaches_the_frame(fake_game):
+    fake_game(FRAMES)
+    started = time.monotonic()
+    result = run_game(60, until_frame=300)
+    assert time.monotonic() - started < 5
+    assert result.frames >= 300
+    assert result.stop is None
+
+
+def test_a_run_that_exits_names_its_exit_code(fake_game):
+    fake_game("#!/bin/sh\nexit 3\n")
+    result = run_game(10)
+    assert result.returncode == 3
+    assert result.stop == "exit code 3"
+
+
+def test_a_run_that_writes_to_the_game_files_is_refused(fake_game):
+    fake_game('#!/bin/sh\necho x > "$1/new.dat"\n')
+    with pytest.raises(SystemExit, match="the run changed the game files"):
+        run_game(10)
 
 
 def test_frames_are_read_from_the_last_renderer_line():
@@ -87,12 +128,3 @@ def test_played_to_names_the_reason_a_run_stopped():
     with pytest.raises(SystemExit) as error:
         played_to(RunResult(-6, 9500, "", "guest trap at 001330F5"), 9000)
     assert "guest trap at 001330F5" in str(error.value)
-
-
-@pytest.mark.game
-def test_run_stops_as_soon_as_it_reaches_the_frame(headless):
-    started = time.monotonic()
-    result = run_game(60, until_frame=300)
-    assert time.monotonic() - started < 30
-    assert result.frames >= 300
-    assert result.stop is None
