@@ -126,3 +126,9 @@ def test_the_port_menu_keeps_the_grip_it_hides():
     menu = (SWITCH / "menu.cpp").read_text()
     quiet = menu[menu.index("if (g_open || quiet[port]) {") :]
     assert "p.sideways = sideways;" in quiet[: quiet.index("return;")]
+
+
+def test_player_one_never_unplugs():
+    source = (SWITCH / "input.cpp").read_text()
+    poll = source[source.index("Pad Poll(int port) {") :]
+    assert "if (port == 0) p.connected = true;" in poll[: poll.index("menu::OnPad")]

@@ -127,6 +127,9 @@ Pad Poll(int port) {
         std::lock_guard lock(g_lock);
         Read(g_pads[port], p, port);
     }
+    // tmnt-nx: player one always has a pad: taking the Joy-Cons off the console or splitting a pair passes through a
+    // moment without one, and the game stops on its own "reconnect the controller" screen
+    if (port == 0) p.connected = true;
     // outside the lock: the port menu (+ and -), whose controllers screen takes over until the player leaves it
     if (p.connected && !g_stopped) menu::OnPad(port, p);
     if (app::kGame.pad) app::kGame.pad(port, p);
