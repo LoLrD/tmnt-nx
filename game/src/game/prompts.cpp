@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cstring>
 #include <iterator>
+#include <string>
 
+#include "app/app.h"
 #include "core/log.h"
 #include "game/prompts_data.h"
 #include "kernel/kernel.h"
@@ -13,6 +15,14 @@ namespace game {
 
 namespace {
 
+constexpr const char* kOtherPictures[] = {"de", "es", "fr", "it"};
+
+bool English() {
+    std::string code = app::Get().language;
+    if (code.empty() || code == "auto") code = app::SystemLanguage();
+    return std::none_of(std::begin(kOtherPictures), std::end(kOtherPictures), [&](const char* other) { return code == other; });
+}
+
 bool Untouched(const LayoutMove& move) { return std::memcmp(kernel::g_base + move.address, move.was, sizeof(move.was)) == 0; }
 
 }  // namespace
@@ -20,6 +30,7 @@ bool Untouched(const LayoutMove& move) { return std::memcmp(kernel::g_base + mov
 void InstallPrompts() { kernel::SetReadPatches(kPrompts, std::size(kPrompts)); }
 
 void MoveLayout() {
+    if (!English()) return;
     if (!std::all_of(std::begin(kLayout), std::end(kLayout), Untouched)) {
         LOGW("prompts: the controller screen layout is not the expected one, left as it is");
         return;

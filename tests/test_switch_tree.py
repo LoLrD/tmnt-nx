@@ -44,3 +44,18 @@ def test_buttons_follow_their_letters_by_default():
 def test_deploy_can_drop_the_saved_settings():
     deploy = (ROOT / "tools" / "switch" / "deploy.sh").read_text()
     assert 'reset-settings) ftp_curl -Q "DELE $SD_DIR/settings.toml" "$FTP_BASE/" > /dev/null ;;' in deploy
+
+
+def test_menu_defaults_keep_the_letters():
+    menu = (SWITCH / "menu.cpp").read_text()
+    assert "std::memcpy(g_map, kByName, 8);\n    MapToSettings();" in menu[menu.index("void Defaults()") :]
+
+
+def test_a_target_is_reused_only_with_its_own_pixel_size():
+    deko = (SWITCH / "deko.cpp").read_text()
+    assert "it->second.gw == gw && it->second.gh == gh && it->second.bits == bits" in deko
+
+
+def test_markers_move_only_over_the_english_picture():
+    prompts = (ROOT / "game" / "src" / "game" / "prompts.cpp").read_text()
+    assert "if (!English()) return;" in prompts[prompts.index("void MoveLayout()") :]
