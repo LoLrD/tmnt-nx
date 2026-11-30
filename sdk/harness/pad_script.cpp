@@ -1,8 +1,10 @@
 // pad 0 from a script, then GameInfo::pad as on Windows
 // SCRIPT file: lines of "frame buttons [frames held]", held 8 frames by default, # comments; buttons joined by +:
-// UP DOWN LEFT RIGHT START BACK A B X Y LT RT LS LSD LSL LSR (left stick up, down, left, right)
+// UP DOWN LEFT RIGHT START BACK A B X Y LT RT LS LSD LSL LSR (left stick up, down, left, right); a 2: prefix presses
+// them on pad 1, which PLAYERS=2 connects
 // cmd in the run folder: "buttons [frames held]" pressed once from the frame it is read, then removed
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -63,13 +65,26 @@ void Apply(const std::string& s, Pad& p) {
     }
 }
 
+// tmnt-nx: the pad a press is for, by its 2: prefix
+int PortOf(const std::string& buttons) { return buttons.rfind("2:", 0) == 0 ? 1 : 0; }
+
+int Players() {
+    static const int players = std::getenv("PLAYERS") ? std::atoi(std::getenv("PLAYERS")) : 1;
+    return players;
+}
+
 }  // namespace
 
 Pad Poll(int port) {
     static const std::vector<Press> script = LoadScript();
     static Press live{-1, "", 0};
     Pad p;
-    p.connected = port == 0;
+    p.connected = port < Players();
+    if (port == 1 && p.connected) {
+        double t = double(harness::g_frames.load());
+        for (const Press& s : script)
+            if (PortOf(s.buttons) == 1 && t >= s.at && t <= s.at + s.len) Apply(s.buttons.substr(2), p);
+    }
     if (port == 0) {
         double t = double(harness::g_frames.load());
         std::string cmd = (app::ExeDir() / "cmd").string();
@@ -81,7 +96,7 @@ Pad Poll(int port) {
             std::remove(cmd.c_str());
         }
         for (const Press& s : script)
-            if (t >= s.at && t <= s.at + s.len) Apply(s.buttons, p);
+            if (PortOf(s.buttons) == 0 && t >= s.at && t <= s.at + s.len) Apply(s.buttons, p);
         if (live.at >= 0 && t >= live.at && t <= live.at + live.len) Apply(live.buttons, p);
     }
     if (app::kGame.pad) app::kGame.pad(port, p);

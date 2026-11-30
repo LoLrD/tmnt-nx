@@ -10,6 +10,9 @@ SKIP_SCRIPT = ROOT / "tools" / "scripts" / "skip.pad"
 MENU_FRAME = 4900
 MENU_END = MENU_FRAME + 200
 MENU_SECONDS = 90
+TWO_PLAYERS_SCRIPT = ROOT / "tools" / "scripts" / "two_players.pad"
+TWO_PLAYERS_MENU = 3150
+TWO_PLAYERS_CHOSEN = 4000
 
 
 def test_difference_of_equal_frames_is_zero():
@@ -27,3 +30,10 @@ def test_start_on_the_title_screen_opens_the_menu(headless):
     idle = frame_at(MENU_FRAME)
     played_to(run_game(MENU_SECONDS, {"REF": "100"}, MENU_SCRIPT, until_frame=MENU_END), MENU_END)
     assert difference(idle, frame_at(MENU_FRAME)) > 20
+
+
+@pytest.mark.run
+def test_second_player_joins_the_story(headless):
+    result = run_game(MENU_SECONDS, {"REF": "50", "PLAYERS": "2"}, TWO_PLAYERS_SCRIPT, until_frame=TWO_PLAYERS_CHOSEN + 50)
+    played_to(result, TWO_PLAYERS_CHOSEN)
+    assert difference(frame_at(TWO_PLAYERS_MENU), frame_at(TWO_PLAYERS_CHOSEN)) > 20
