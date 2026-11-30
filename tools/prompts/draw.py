@@ -32,7 +32,7 @@ BUBBLES = {
     ("option", 14): [(23, 15, 10, 12, "A")],
     ("db_data", 1): [(24, 16, 11, 14, "B", 1)],
 }
-CHOICES = {("chrsel_sl.txd", 10), ("chrsel_sl.txd", 12)}
+CHOICES = {("chrsel_sl", 10), ("chrsel_sl", 12)}
 CHOICE_OLD = [(68, 138, 91, 165), (136, 138, 159, 166)]
 CHOICE = [(78, 151, 10, 12, "A"), (147, 151, 10, 12, "B")]
 GLYPHS = {
@@ -47,7 +47,7 @@ CONSOLE_TOP = (266, 276, 470, 339)
 
 
 def key(target: Target) -> tuple[str, int]:
-    return target.entry.removesuffix("_xbox.txd"), target.image
+    return target.entry.removesuffix(".txd").removesuffix("_xbox"), target.image
 
 
 def inside(x: int, y: int, cx: int, cy: int, rx: float, ry: float) -> bool:
