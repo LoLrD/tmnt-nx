@@ -18,6 +18,7 @@ SIDEWAYS_HEADER = ROOT / "game" / "src" / "game" / "sideways_data.h"
 SIDEWAYS_PREVIEW = ROOT / "out" / "prompts" / "preview_sideways.png"
 SIDES = (1, 2)
 BOTH = 3
+LONGEST_RUN = 255
 PALETTE_BYTES = 256 * 4
 OWN_PALETTE_PIXELS = 128 * 32
 SPARE = 16
@@ -211,10 +212,34 @@ def sideways_entries() -> list[Sideways]:
     return found
 
 
+def sideways_arrays(index: int, item: Sideways) -> str:
+    return array(f"kSidewaysRuns{index}", runs(item.indices)) + "\n" + colours(f"kSidewaysPalette{index}", item.palette)
+
+
+def sideways_row(index: int, item: Sideways) -> str:
+    size = len(runs(item.indices))
+    return f"    {{{item.width}, {item.height}, 0x{item.key:08X}u, {item.sides}, kSidewaysRuns{index}, {size}, kSidewaysPalette{index}}},"
+
+
 def render_sideways(found: list[Sideways]) -> str:
-    arrays = "\n".join(array(f"kSidewaysIndices{index}", item.indices) + "\n" + colours(f"kSidewaysPalette{index}", item.palette) for index, item in enumerate(found))
-    rows = "\n".join(f"    {{{item.width}, {item.height}, 0x{item.key:08X}u, {item.sides}, kSidewaysIndices{index}, kSidewaysPalette{index}}}," for index, item in enumerate(found))
-    return f'#pragma once\n\n#include <cstdint>\n\n#include "game/sideways.h"\n\nnamespace game {{\n\n{arrays}\ninline constexpr SidewaysPicture kSideways[] = {{\n{rows}\n}};\n\n}}  // namespace game\n'
+    arrays = "\n".join(sideways_arrays(index, item) for index, item in enumerate(found))
+    rows = "\n".join(sideways_row(index, item) for index, item in enumerate(found))
+    body = f"{arrays}\ninline constexpr SidewaysPicture kSideways[] = {{\n{rows}\n}};\n"
+    return f'#pragma once\n\n#include <cstdint>\n\n#include "game/sideways.h"\n\nnamespace game {{\n\n{body}\n}}  // namespace game\n'
+
+
+def runs(indices: bytes) -> bytes:
+    packed = bytearray()
+    for index in indices:
+        if packed and packed[-1] == index and packed[-2] < LONGEST_RUN:
+            packed[-2] += 1
+        else:
+            packed += bytes((1, index))
+    return bytes(packed)
+
+
+def unpack(packed: bytes) -> bytes:
+    return b"".join(bytes((packed[at + 1],)) * packed[at] for at in range(0, len(packed), 2))
 
 
 def picture(item: Sideways) -> Image.Image:

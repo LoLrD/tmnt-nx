@@ -1,7 +1,8 @@
 #include <cstdio>
-#include <vector>
-
 #include <cstring>
+#include <fstream>
+#include <iterator>
+#include <vector>
 
 #include "core/input.h"
 #include "game/prompts.h"
@@ -56,9 +57,9 @@ bool Pictures() {
     const uint8_t texture[16] = {0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2};
     const uint32_t key = game::HistogramKey(texture, sizeof texture);
     if (key != 0x418610CDu) return false;
-    const uint8_t indices[16] = {};
+    const uint8_t runs[2] = {16, 0};
     const uint32_t palette[1] = {0xFF102030u};
-    const game::SidewaysPicture table[] = {{4, 4, key, 1, indices, palette}, {4, 4, key, 2, indices, palette}};
+    const game::SidewaysPicture table[] = {{4, 4, key, 1, runs, 2, palette}, {4, 4, key, 2, runs, 2, palette}};
     if (game::FindPicture(table, 2, 4, 4, key, 1) != &table[0]) return false;
     if (game::FindPicture(table, 2, 4, 4, key, 2) != &table[1]) return false;
     if (game::FindPicture(table, 2, 4, 4, key ^ 1, 1) || game::FindPicture(table, 2, 8, 4, key, 1)) return false;
@@ -72,6 +73,11 @@ bool Swap() {
     std::vector<uint8_t> bgra, other(16, 3);
     gpu::SetTextureVariant(1);
     return !game::SwapPrompt(d, other.data(), bgra) && bgra.empty();
+}
+
+std::vector<uint8_t> File(const char* path) {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
 bool Holds(const game::LayoutMove* table, bool now) {
@@ -97,7 +103,22 @@ bool Layout() {
 
 }  // namespace
 
-int main() {
+bool RealPicture(const char* letters_path, const char* expected_path) {
+    const std::vector<uint8_t> letters = File(letters_path), expected = File(expected_path);
+    gpu::TextureDesc d;
+    d.format = 0x0B;
+    d.width = d.height = 16;
+    std::vector<uint8_t> bgra;
+    gpu::SetTextureVariant(1);
+    return letters.size() == 256 && game::SwapPrompt(d, letters.data(), bgra) && bgra == expected;
+}
+
+int main(int argc, char** argv) {
+    if (argc == 3) {
+        if (!RealPicture(argv[1], argv[2])) return 6;
+        std::puts("ok");
+        return 0;
+    }
     if (!Layout()) return 4;
     if (!Grip()) return 1;
     if (!Dpad()) return 5;

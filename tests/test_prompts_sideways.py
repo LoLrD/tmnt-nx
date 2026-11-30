@@ -1,8 +1,9 @@
+import subprocess
 from collections import Counter
 
 import pytest
 
-from tools.prompts.build import SIDEWAYS_HEADER, guest_indices, histogram_key, render_sideways, sideways_entries
+from tools.prompts.build import SIDEWAYS_HEADER, guest_indices, histogram_key, picture, render_sideways, runs, sideways_entries, unpack
 from tools.prompts.draw import DIAMOND, redraw
 from tools.prompts.layout import art_points, moves, sideways_moves, stored
 from tools.prompts.textures import TARGETS, load
@@ -23,7 +24,7 @@ def test_every_sideways_key_is_our_letters_texture(entries):
 def test_sideways_indices_stay_inside_the_palette(entries):
     for entry in entries:
         assert len(entry.indices) == entry.width * entry.height
-        assert max(entry.indices) < len(entry.palette)
+        assert max(entry.indices) < len(entry.palette) // 4
 
 
 def test_one_picture_per_key_and_side(entries):
@@ -73,3 +74,19 @@ def test_sideways_face_buttons_sit_where_a_switch_pad_has_them():
         points = art_points(side)
         assert points["A"][0] > points["B"][0] > points["Y"][0]
         assert points["B"][1] > points["A"][1] > points["X"][1]
+
+
+def test_runs_unpack_to_the_picture(entries):
+    for entry in entries:
+        assert unpack(runs(entry.indices)) == entry.indices
+
+
+def test_swap_turns_our_letters_into_the_sideways_picture(entries, headless, tmp_path):
+    letter = next(target for target in TARGETS if target.entry == "oppad_xbox.txd" and target.image == 22)
+    key = histogram_key(guest_indices(letter))
+    entry = next(item for item in entries if (item.width, item.height, item.key) == (16, 16, key) and item.sides & 1)
+    (tmp_path / "letters.bin").write_bytes(guest_indices(letter))
+    (tmp_path / "expected.bin").write_bytes(bytes(channel for r, g, b, a in picture(entry).get_flattened_data() for channel in (b, g, r, a)))
+    result = subprocess.run([str(headless.parent / "tmnt_sideways"), "letters.bin", "expected.bin"], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == "ok"

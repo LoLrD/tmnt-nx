@@ -12,7 +12,8 @@ namespace game {
 struct SidewaysPicture {
     uint32_t width, height, key;
     uint8_t sides;
-    const uint8_t* indices;
+    const uint8_t* runs;
+    uint32_t run_bytes;
     const uint32_t* palette;
 };
 

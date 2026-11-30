@@ -62,7 +62,9 @@ bool SwapPrompt(const gpu::TextureDesc& d, const uint8_t* guest, std::vector<uin
         return false;
     }
     bgra.resize(size_t(d.width) * d.height * 4);
-    for (size_t i = 0; i < size_t(d.width) * d.height; i++) std::memcpy(&bgra[i * 4], &picture->palette[picture->indices[i]], 4);
+    uint8_t* out = bgra.data();
+    for (uint32_t at = 0; at < picture->run_bytes; at += 2)
+        for (uint8_t left = picture->runs[at]; left; left--, out += 4) std::memcpy(out, &picture->palette[picture->runs[at + 1]], 4);
     return true;
 }
 
