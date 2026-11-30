@@ -103,7 +103,8 @@ def test_controllers_screen_takes_a_player_count():
 def test_the_game_asks_for_a_second_player():
     hooks = (ROOT / "game" / "src" / "game" / "hooks.cpp").read_text()
     assert "X86_FUNC(sub_000DF890)" in hooks and "game::OnPlayersScreen(R32(ctx.esp + 4));" in hooks
-    assert "void RequestPlayers(int count) { input::ShowControllers(count); }" in (SWITCH / "main.cpp").read_text()
+    main = (SWITCH / "main.cpp").read_text()
+    assert "    input::ShowControllers(count);\n    return input::ConnectedPads();" in main
 
 
 def test_port_menu_opens_from_one_sideways_joycon():

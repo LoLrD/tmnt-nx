@@ -51,6 +51,15 @@ int main() {
     if (Press(kNow)) return 8;
     Screen(1, 0, 0, 1);
     if (!Press(kNow)) return 9;
+    Rest();
+    if (game::ShownPlayers(1) != 2 || game::ShownPlayers(3) != 3) return 10;
+    Screen(0, 1, 0, 1);
+    game::NoteConfirm(false);
+    game::NoteConfirm(true);
+    game::OnPlayersScreen(kScreen);
+    if (game::ShownPlayers(1) != 1) return 11;
+    game::LeavePlayersScreen();
+    if (game::ShownPlayers(1) != 2) return 12;
     std::puts("ok");
     return 0;
 }

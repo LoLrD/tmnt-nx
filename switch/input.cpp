@@ -109,6 +109,13 @@ void Init() {
     LOGI("input: libnx HID, 4 ports, lone Joy-Cons sideways; + and - together for the port menu");
 }
 
+int ConnectedPads() {
+    std::lock_guard lock(g_lock);
+    int count = 0;
+    for (PadState& pad : g_pads) count += !g_stopped && padIsConnected(&pad);
+    return count;
+}
+
 // the system's controllers screen, where each Joy-Con of a pair can become a player of its own (SL + SR on it) or two
 // lone ones a pair again. sheroes-nx: from the port menu (+ and - open the menu now)
 void ShowControllers(int min_players) {

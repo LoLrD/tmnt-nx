@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <string>
 
 #include "app/app.h"
@@ -8,7 +9,10 @@ namespace app {
 
 std::string SystemLanguage() { return "en"; }
 
-void RequestPlayers(int count) { LOGR("players: the game asks for %d", count); }
+int RequestPlayers(int count) {
+    LOGR("players: the game asks for %d", count);
+    return std::getenv("PLAYERS") ? std::atoi(std::getenv("PLAYERS")) : 1;
+}
 
 }  // namespace app
 

@@ -32,6 +32,13 @@ X86_EXTERN_FUNC(__imp__sub_000DF890);
 X86_FUNC(sub_000DF890) {
     game::OnPlayersScreen(R32(ctx.esp + 4));
     __imp__sub_000DF890(ctx, base);
+    game::LeavePlayersScreen();
+}
+
+X86_EXTERN_FUNC(__imp__sub_000DFCE0);
+X86_FUNC(sub_000DFCE0) {
+    __imp__sub_000DFCE0(ctx, base);
+    ctx.eax = game::ShownPlayers(ctx.eax);
 }
 
 X86_EXTERN_FUNC(__imp__sub_00037FF0);

@@ -1,5 +1,6 @@
 #include "game/players.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 
@@ -18,6 +19,7 @@ using Clock = std::chrono::steady_clock;
 std::atomic<int64_t> g_pressed{0};
 bool g_down = false;
 Clock::time_point g_quiet_until{};
+bool g_honest = false;
 
 int64_t Ticks(Clock::time_point at) { return at.time_since_epoch().count(); }
 
@@ -52,7 +54,11 @@ bool WantsSecondPlayer(uint32_t screen) {
 }
 
 void OnPlayersScreen(uint32_t screen) {
-    if (WantsSecondPlayer(screen)) app::RequestPlayers(2);
+    if (WantsSecondPlayer(screen)) g_honest = app::RequestPlayers(2) < 2;
 }
+
+void LeavePlayersScreen() { g_honest = false; }
+
+uint32_t ShownPlayers(uint32_t connected) { return g_honest ? connected : std::max(connected, 2u); }
 
 }  // namespace game

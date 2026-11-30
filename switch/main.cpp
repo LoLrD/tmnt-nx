@@ -53,6 +53,7 @@ app::Mode ScreenMode() {
 
 namespace input {
 void ShowControllers(int min_players);  // input.cpp
+int ConnectedPads();                    // input.cpp
 }
 
 namespace host {
@@ -260,7 +261,10 @@ Mode Desktop() { return ScreenMode(); }
 
 Mode Output() { return Desktop(); }
 
-void RequestPlayers(int count) { input::ShowControllers(count); }
+int RequestPlayers(int count) {
+    input::ShowControllers(count);
+    return input::ConnectedPads();
+}
 
 std::string SystemLanguage() {
     u64 code = 0;

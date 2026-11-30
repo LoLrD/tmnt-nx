@@ -50,8 +50,8 @@ inline float TargetScale(uint32_t gw, uint32_t gh, uint32_t guest_w, float scale
 bool Widescreen();
 // the two letters of the host's own language ("es", "en"...), "" if unknown: language = "auto" follows it
 std::string SystemLanguage();
-// tmnt-nx: the game waits for more players: the Switch opens its controllers screen
-void RequestPlayers(int count);
+// tmnt-nx: the game waits for more players: the Switch opens its controllers screen; the pads connected after it
+int RequestPlayers(int count);
 
 std::filesystem::path ExeDir();
 // the game in assets (game_files.cpp): its folder and this executable's xbe, from the extracted files or a disc
