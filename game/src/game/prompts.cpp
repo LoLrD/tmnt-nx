@@ -43,7 +43,7 @@ bool Known() {
 
 void InstallPrompts() {
     kernel::SetReadPatches(kPrompts, std::size(kPrompts));
-    gpu::SetTextureSwap(SwapPrompt);
+    gpu::SetTextureSwap(SwapPrompt, SwapsPrompt);
 }
 
 void SetLayout(uint32_t variant) {

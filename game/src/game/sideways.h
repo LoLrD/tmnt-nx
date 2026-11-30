@@ -21,6 +21,7 @@ constexpr int kSteadyPolls = 20;
 uint32_t HistogramKey(const uint8_t* indices, size_t count);
 const SidewaysPicture* FindPicture(const SidewaysPicture* table, size_t count, uint32_t width, uint32_t height, uint32_t key,
                                    uint32_t variant);
+bool SwapsPrompt(const gpu::TextureDesc& d);
 bool SwapPrompt(const gpu::TextureDesc& d, const uint8_t* guest, std::vector<uint8_t>& bgra);
 void OnPad(int port, input::Pad& pad);
 

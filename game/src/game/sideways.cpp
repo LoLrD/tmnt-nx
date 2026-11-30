@@ -40,10 +40,12 @@ const SidewaysPicture* FindPicture(const SidewaysPicture* table, size_t count, u
     return nullptr;
 }
 
+bool SwapsPrompt(const gpu::TextureDesc& d) { return d.format == kP8 && OurSize(d.width, d.height); }
+
 bool SwapPrompt(const gpu::TextureDesc& d, const uint8_t* guest, std::vector<uint8_t>& bgra) {
     const uint32_t variant = gpu::TextureVariant();
-    if (!variant || !OurSize(d.width, d.height)) return false;
-    const uint32_t key = d.format == kP8 ? HistogramKey(guest, size_t(d.width) * d.height) : 0;
+    if (!variant || !SwapsPrompt(d)) return false;
+    const uint32_t key = HistogramKey(guest, size_t(d.width) * d.height);
     const SidewaysPicture* picture = FindPicture(kSideways, std::size(kSideways), d.width, d.height, key, variant);
     if (!picture) {
         LOG_FIRSTR(32, "sideways: texture %ux%u format %02X key %08X is not ours", d.width, d.height, d.format, key);

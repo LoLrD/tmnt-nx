@@ -30,6 +30,18 @@ std::vector<uint8_t> Decode(uint8_t index) {
     return out;
 }
 
+bool OnlyOurs(const gpu::TextureDesc& d) { return d.width == kSide; }
+
+bool Keys() {
+    gpu::TextureDesc ours, other;
+    ours.width = ours.height = kSide;
+    other.width = other.height = 2 * kSide;
+    gpu::SetTextureVariant(0);
+    const uint64_t letters = gpu::TextureVariantKey(ours);
+    gpu::SetTextureVariant(1);
+    return gpu::TextureVariantKey(other) == 0 && gpu::TextureVariantKey(ours) != letters;
+}
+
 bool Swapped(const std::vector<uint8_t>& out) { return out == std::vector<uint8_t>(kTexels * 4, kSwapped); }
 
 bool FromPalette(const std::vector<uint8_t>& out, uint8_t index) {
@@ -40,13 +52,14 @@ bool FromPalette(const std::vector<uint8_t>& out, uint8_t index) {
 
 int main() {
     if (!FromPalette(Decode(kOurs), kOurs)) return 1;
-    gpu::SetTextureSwap(Swap);
+    gpu::SetTextureSwap(Swap, OnlyOurs);
     gpu::SetTextureVariant(0);
     if (!FromPalette(Decode(kOurs), kOurs)) return 2;
     gpu::SetTextureVariant(1);
     if (gpu::TextureVariant() != 1) return 3;
     if (!Swapped(Decode(kOurs))) return 4;
     if (!FromPalette(Decode(kOther), kOther)) return 5;
+    if (!Keys()) return 6;
     std::puts("ok");
     return 0;
 }
