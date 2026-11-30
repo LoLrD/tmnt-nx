@@ -164,10 +164,12 @@ void Stop() {
     g_stopped = true;
 }
 
-uint64_t NavButtons() {
+uint64_t PortButtons(int port) {
     std::lock_guard lock(g_lock);
-    return !g_stopped && padIsConnected(&g_pads[0]) ? padGetButtons(&g_pads[0]) : 0;
+    return !g_stopped && padIsConnected(&g_pads[port]) ? padGetButtons(&g_pads[port]) : 0;
 }
+
+uint64_t NavButtons() { return PortButtons(0); }
 
 void NavStick(float& x, float& y) {
     std::lock_guard lock(g_lock);

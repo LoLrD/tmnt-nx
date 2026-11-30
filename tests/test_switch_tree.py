@@ -104,3 +104,19 @@ def test_the_game_asks_for_a_second_player():
     hooks = (ROOT / "game" / "src" / "game" / "hooks.cpp").read_text()
     assert "X86_FUNC(sub_000DF890)" in hooks and "game::OnPlayersScreen(R32(ctx.esp + 4));" in hooks
     assert "void RequestPlayers(int count) { input::ShowControllers(count); }" in (SWITCH / "main.cpp").read_text()
+
+
+def test_port_menu_opens_from_one_sideways_joycon():
+    menu = (SWITCH / "menu.cpp").read_text()
+    assert "(start && (b & (HidNpadButton_StickL | HidNpadButton_StickR)))" in menu
+    assert "uint64_t b = input::PortButtons(port);" in menu
+
+
+def test_port_menu_confirms_and_cancels_on_a_sideways_joycon():
+    menu = (SWITCH / "menu.cpp").read_text()
+    assert "if (side ? p.analog[0] : (b & HidNpadButton_A)) k |= K_A;" in menu
+    assert "if (side ? p.analog[1] : (b & HidNpadButton_B)) k |= K_B;" in menu
+
+
+def test_both_players_can_open_the_port_menu():
+    assert "constexpr int kMenuPorts = 2;" in (SWITCH / "menu.cpp").read_text()

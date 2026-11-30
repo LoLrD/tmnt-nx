@@ -35,7 +35,7 @@ void SetSmaa(bool on);           // main.cpp
 }
 namespace input {
 void ShowControllers(int min_players);  // input.cpp
-uint64_t NavButtons();
+uint64_t PortButtons(int port);
 }
 
 extern bool x86_g_tso;  // main.cpp (Shadow-nx)
@@ -272,12 +272,16 @@ void Input(uint64_t b, const input::Pad& p) {
     static uint64_t next_repeat = 0;
     unsigned k = 0;
     uint64_t t = NowMs();
-    if ((b & HidNpadButton_Up) || p.ly > 16000) k |= K_UP;
-    if ((b & HidNpadButton_Down) || p.ly < -16000) k |= K_DOWN;
-    if ((b & HidNpadButton_Left) || p.lx < -16000) k |= K_LEFT;
-    if ((b & HidNpadButton_Right) || p.lx > 16000) k |= K_RIGHT;
-    if (b & HidNpadButton_A) k |= K_A;
-    if (b & HidNpadButton_B) k |= K_B;
+    // tmnt-nx: a lone sideways Joy-Con has no A or B and its arrows are its face buttons: the stick moves, the bottom
+    // button (Xbox A) confirms and the right one (Xbox B) goes back
+    const bool side = p.sideways;
+    const uint64_t pad = side ? 0 : b;
+    if ((pad & HidNpadButton_Up) || p.ly > 16000) k |= K_UP;
+    if ((pad & HidNpadButton_Down) || p.ly < -16000) k |= K_DOWN;
+    if ((pad & HidNpadButton_Left) || p.lx < -16000) k |= K_LEFT;
+    if ((pad & HidNpadButton_Right) || p.lx > 16000) k |= K_RIGHT;
+    if (side ? p.analog[0] : (b & HidNpadButton_A)) k |= K_A;
+    if (side ? p.analog[1] : (b & HidNpadButton_B)) k |= K_B;
     unsigned edge = k & ~held;
     const unsigned dirs = K_UP | K_DOWN | K_LEFT | K_RIGHT;
     if (k & dirs) {
@@ -379,34 +383,45 @@ void ButtonMap(uint8_t out[8]) {
     std::memcpy(out, g_map, 8);
 }
 
+// tmnt-nx: + and - together, or either with a stick's click, which a lone sideways Joy-Con has too
+bool Combo(uint64_t b) {
+    const bool start = b & (HidNpadButton_Plus | HidNpadButton_Minus);
+    return ((b & HidNpadButton_Plus) && (b & HidNpadButton_Minus)) ||
+           (start && (b & (HidNpadButton_StickL | HidNpadButton_StickR)));
+}
+
 void OnPad(int port, input::Pad& p) {
-    if (port == 0) {
-        static bool combo_held = false, quiet = false;
-        uint64_t b = input::NavButtons();
-        bool combo = (b & HidNpadButton_Plus) && (b & HidNpadButton_Minus);
+    // tmnt-nx: both players open the menu; the one who opened it moves in it
+    constexpr int kMenuPorts = 2;
+    if (port < kMenuPorts) {
+        static bool combo_held[kMenuPorts] = {}, quiet[kMenuPorts] = {};
+        static int owner = 0;
+        uint64_t b = input::PortButtons(port);
+        bool combo = Combo(b);
         {
             std::lock_guard lock(g_lock);
-            if (combo && !combo_held) {
+            if (combo && !combo_held[port]) {
                 if (g_open) Close();
                 else {
                     MapFromSettings();
                     g_open = true;
-                    LOGR("menu: open");
+                    owner = port;
+                    LOGR("menu: open (player %d)", port + 1);
                 }
-                quiet = true;
-            } else if (g_open && !combo) {
+                quiet[port] = true;
+            } else if (g_open && !combo && port == owner) {
                 Input(b, p);
-                if (!g_open) quiet = true;
+                if (!g_open) quiet[port] = true;
             }
         }
-        combo_held = combo;
+        combo_held[port] = combo;
         // after the menu: nothing until every button is let go, so the press that closed it does not reach the game
         constexpr uint64_t kAny = HidNpadButton_A | HidNpadButton_B | HidNpadButton_X | HidNpadButton_Y | HidNpadButton_L |
                                   HidNpadButton_R | HidNpadButton_ZL | HidNpadButton_ZR | HidNpadButton_Plus |
                                   HidNpadButton_Minus | HidNpadButton_Up | HidNpadButton_Down | HidNpadButton_Left |
                                   HidNpadButton_Right | HidNpadButton_StickL | HidNpadButton_StickR;
-        if (quiet && !g_open && !(b & kAny)) quiet = false;
-        if (g_open || quiet) {
+        if (quiet[port] && !g_open && !(b & kAny)) quiet[port] = false;
+        if (g_open || quiet[port]) {
             const bool connected = p.connected;
             p = input::Pad{};
             p.connected = connected;

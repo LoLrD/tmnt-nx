@@ -48,3 +48,4 @@
 - `switch/deko.cpp`, `sdk/harness/reference_renderer.cpp` — вариант картинок входит в подпись (ключ) переведённой текстуры: смена варианта видна на следующем кадре.
 - `sdk/runtime/app/app.h`, `switch/main.cpp` — `app::RequestPlayers`: игра ждёт второго игрока, на Switch открывается системный экран контроллеров.
 - `switch/input.cpp`, `switch/menu.cpp` — `ShowControllers` принимает наименьшее число игроков (меню порта — 1, игра — 2).
+- `switch/menu.cpp`, `switch/input.cpp` — меню порта открывается и с одиночного Joy-Con боком («+» или «−» вместе с нажатием стика) и вторым игроком; на Joy-Con боком в меню ходит стик, подтверждает нижняя кнопка, назад — правая (`PortButtons`).
