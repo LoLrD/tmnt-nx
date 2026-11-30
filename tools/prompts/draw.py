@@ -18,6 +18,7 @@ BADGE = (50, 50, 54, 255)
 FACE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 GLOW = (0, 220, 0, 255)
+INK = (0, 0, 0, 255)
 
 SELECT = (10, 13)
 POPUP = [(75, 147, 10, 12, "A"), (143, 147, 11, 13, "B")]
@@ -30,8 +31,10 @@ BUBBLES = {
     ("option", 0): POPUP,
     ("option", 14): [(23, 15, 10, 12, "A")],
     ("db_data", 1): [(24, 16, 11, 14, "B", 1)],
-    ("chrsel_sl.txd", 10): [(80, 151, 10, 12, "A"), (147, 151, 10, 12, "B")],
 }
+CHOICES = {("chrsel_sl.txd", 10), ("chrsel_sl.txd", 12)}
+CHOICE_OLD = [(68, 138, 91, 165), (136, 138, 159, 166)]
+CHOICE = [(78, 151, 10, 12, "A"), (147, 151, 10, 12, "B")]
 GLYPHS = {
     ("oppad", 9): ("R", (64, 16), (12, 12)),
     ("oppad", 14): ("L", (64, 16), (12, 12)),
@@ -125,11 +128,20 @@ def console(image: Image.Image) -> None:
     place(image, "switch_top.png", CONSOLE_TOP)
 
 
+def choice(image: Image.Image) -> None:
+    for box in CHOICE_OLD:
+        image.paste(INK, box)
+    for cx, cy, rx, ry, letter in CHOICE:
+        image.alpha_composite(badge(letter, (2 * rx + 1, 2 * ry + 1)), (cx - rx, cy - ry))
+
+
 def redraw(target: Target, original: Image.Image) -> Image.Image:
     image = original.copy()
     name = key(target)
     if name == ("oppad", 18):
         console(image)
+    if name in CHOICES:
+        choice(image)
     for spot in BUBBLES.get(name, []):
         bubble(image, *spot)
     if name in GLYPHS:
