@@ -9,6 +9,7 @@
 
 #include "app/app.h"
 #include "core/log.h"
+#include "host.h"
 #include "image_symbols.h"
 #include "kernel/crypto.h"
 #include "kernel/disc.h"
@@ -22,8 +23,12 @@ namespace fs = std::filesystem;
 constexpr uint32_t kTitleId = 0x4B4E001Bu;
 constexpr const char* kSha1 = "282565341e71a65f29c947401b9ccef53ff48075";
 
-// the game's folder beside the program, and an assets folder in it (a copy of the Windows package's layout)
-std::vector<fs::path> AssetFolders() { return {ExeDir() / "game", ExeDir() / "game" / "assets"}; }
+// the game's folder beside the program, and an assets folder in it (a copy of the Windows package's layout);
+// tmnt-nx: an installed NSP carries the game in its romfs
+std::vector<fs::path> AssetFolders() {
+    if (host::Packaged()) return {fs::path("romfs:/game")};
+    return {ExeDir() / "game", ExeDir() / "game" / "assets"};
+}
 
 // the XBE title identity without its whole-file hash: certificate keys, media and region flags and other per-copy
 // metadata are ignored (app/game_files.cpp)

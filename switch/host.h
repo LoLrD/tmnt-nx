@@ -8,6 +8,8 @@ extern "C" void shadow_place_thread(int role);
 
 namespace host {
 
+// tmnt-nx: started from an installed NSP, the game in romfs:/game (packaged.cpp)
+bool Packaged();
 // the default NWindow of the applet (vulkan.cpp makes its surface on it)
 void* Window();
 // the applet has the focus; the renderer waits while it does not

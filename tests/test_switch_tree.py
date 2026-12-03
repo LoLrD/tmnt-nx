@@ -1,6 +1,7 @@
 import re
 
 from tools.pipeline import ROOT, XBE_SHA1
+from tools.switch import nsp
 
 SWITCH = ROOT / "switch"
 
@@ -138,3 +139,19 @@ def test_player_one_never_unplugs():
 def test_every_renderer_keeps_a_texture_under_the_prompt_variant():
     for renderer in ("deko.cpp", "vulkan.cpp"):
         assert "TextureVariantKey(d)" in (SWITCH / renderer).read_text(), renderer
+
+
+def test_an_installed_nsp_reads_the_game_from_its_romfs():
+    packaged = (SWITCH / "packaged.cpp").read_text()
+    assert 'romfsMountSelf("romfs")' in packaged
+    assert f'"romfs:/{nsp.MARKER_NAME}"' in packaged
+    files = (SWITCH / "game_files.cpp").read_text()
+    assert "host::Packaged()" in files
+    assert 'fs::path("romfs:/game")' in files
+
+
+def test_an_installed_nsp_leaves_the_recording_memory_outside_the_heap():
+    packaged = (SWITCH / "packaged.cpp").read_text()
+    assert "__libnx_initheap" in packaged
+    assert "envHasHeapOverride()" in packaged
+    assert "0x6000000" in packaged
