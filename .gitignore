@@ -46,3 +46,7 @@ __pycache__/
 
 # console address and FTP login for tools/switch/deploy.sh
 tools/switch/credentials.env
+
+# the console's keys and installable packages (an NSP holds the game)
+*.keys
+*.nsp

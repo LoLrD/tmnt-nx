@@ -9,6 +9,7 @@
 | [libnx](https://github.com/switchbrew/libnx) by switchbrew, devkitA64 by devkitPro | the Switch runtime the NRO is linked with | ISC; see `LICENSES.txt` |
 | Libraries in `third_party/` (not in git, copied by `tools/upstream.py` from the Shadow-nx clone): Zydis, glslang, SPIRV-Cross, Vulkan-Headers, Dear ImGui, toml++, SDL 3, SMAA | the recompiler (Zydis), shaders and the port menu | MIT, BSD-3-Clause, Apache-2.0, zlib; full texts in `LICENSES.txt` |
 | [font8x8](https://github.com/dhepper/font8x8) by Daniel Hepper | `switch/font8x8.h` | public domain |
+| The NSP packer of [masseffect-nx](https://github.com/nebadasSwifty/masseffect-nx) by NebadasSwifty, through [nier-nx](https://github.com/LoLrD/nier-nx), with the NPDM writer ported from [switch-tools](https://github.com/switchbrew/switch-tools) and the permissions and heap setup of [nx-hbloader](https://github.com/switchbrew/nx-hbloader) | `tools/switch/nsp.py`, `switch/packaged.cpp` | GPL-3.0; switch-tools and nx-hbloader ISC |
 
 The Switch and Joy-Con pictures in `tools/prompts/art/` are renders of models made with code in Blender
 (`tools/prompts/console_art.py`). The button letters in `tools/prompts/art/letters/` were drawn once with Arial on

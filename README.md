@@ -28,8 +28,8 @@ from it yourself.
 | Story mode with two players on sideways Joy-Cons, a player dropping out and joining again | Works; the game goes on alone if the second Joy-Con is gone |
 | The game's controller settings with letters and with a sideways Joy-Con | The pictures and pointers follow the grip; on that screen they change when you enter it again |
 
-Not tested yet: the rest of the story and its bosses, VS mode, docked mode, and the French, German, Spanish and
-Italian text. Reports are welcome.
+Not tested yet: the rest of the story and its bosses, VS mode, docked mode, the installed NSP, and the French,
+German, Spanish and Italian text. Reports are welcome.
 
 Known issues: the movies are PAL 25 fps, so their frame pace on a 60 Hz screen is uneven, as on the original
 hardware.
@@ -92,6 +92,24 @@ Start it from the homebrew menu in application mode (hold R while starting any g
 `hdd/`, logs to `logs/` and the port's settings to `settings.toml`, all in the same folder.
 `tools/switch/deploy.sh nro|game|logs` copies over FTP; it reads the console's address and login from
 `tools/switch/credentials.env` (`SWITCH_IP`, `FTP_PORT`, `FTP_USER`, `FTP_PASS`, not in git).
+
+### One installable NSP
+
+The same build can be installed as an application with the game inside it, so it starts from the HOME menu with its
+own icon:
+
+```bash
+.venv/bin/python tools/switch/nsp.py --keys /path/to/prod.keys
+```
+
+The result is `out/nsp/tmnt-nx.nsp`, about 1.8 GB: the program, the game from `game/assets` and an icon made from the
+game's own title screen (`--icon` takes another picture). `prod.keys` is the key dump of your own console
+(Lockpick_RCM); only `header_key` and `key_area_key_application_00` are read from it, and nothing is stored. Without
+`--keys` the script reads `SWITCH_PROD_KEYS` or `~/.switch/prod.keys`. Install the NSP with DBI or another installer
+on a console with signature patches.
+
+Saves, logs and settings stay in `sdmc:/switch/tmnt/`, the folder the NRO uses, so both share one save. Neither the
+NSP nor the keys belong in the repository: the NSP holds the game.
 
 ## Controls
 

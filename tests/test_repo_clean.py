@@ -16,6 +16,8 @@ MUST_BE_IGNORED = (
     "out/logs/recomp.txt",
     "xbox_kernel.log",
     "tools/switch/credentials.env",
+    "prod.keys",
+    "tmnt-nx.nsp",
 )
 
 
