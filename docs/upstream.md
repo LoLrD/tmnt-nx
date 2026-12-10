@@ -26,7 +26,7 @@ The lineage of Shadow-nx itself (sheroes-nx, brextreme-nx, street-nx, mvp-nx, BL
 - `switch/CMakeLists.txt`: option `TMNT_VULKAN` (off by default): without it `vulkan.cpp`, `imgui_impl_vulkan.cpp` and the static NVK link stay out of the build; the only renderer is deko3d.
 - `switch/deko_only.cpp`: our file: `gpu::CreateBackend` and `gpu::WaitGpuFrame` for the build without the Vulkan renderer (in the original tree they live in `vulkan.cpp`).
 - `switch/main.cpp`, `switch/game_files.cpp`, `switch/menu.cpp`: the SD card folder `sdmc:/switch/tmnt`, the game's name in messages and menus, the title ID `4B4E001B` from our XBE's certificate (with the original tree's ID the host would refuse the game).
-- `switch/CMakeLists.txt`: NACP: name `TMNT (Xbox recomp)`, version `0.1.0`; the build target names stay as in the original tree.
+- `switch/CMakeLists.txt`: NACP: name `TMNT (Xbox recomp)`, version `1.0.0`; the build target names stay as in the original tree.
 - `sdk/runtime/xdk/xapi.cpp`: `xapi::PortsLock()` gives the port lock to the `XGetDevices` hook in `game/src/game/hooks.cpp`.
 - `switch/game_files.cpp`: the game is accepted by the title ID and the SHA-1 of our XBE (in the original tree by the ID only).
 - `sdk/runtime/kernel/threads.cpp`: `ApplyPriority`: everything below normal (including −16) lands on `0x3B` on the Switch, like normal: the system refuses values above `0x3B`, and the thread would stay at its old priority.
