@@ -24,12 +24,14 @@ from it yourself.
 
 | Tested | Result |
 |---|---|
+| Almost the whole story mode, played through by another player | Works, no problems found |
 | Story mode alone: the menus, the first areas, saving from the menu and from the game, loading | Works, 60 fps in the levels |
 | Story mode with two players on sideways Joy-Cons, a player dropping out and joining again | Works; the game goes on alone if the second Joy-Con is gone |
 | The game's controller settings with letters and with a sideways Joy-Con | The pictures and pointers follow the grip; on that screen they change when you enter it again |
+| The installed NSP, started from the HOME menu | Works |
 
-Not tested yet: the rest of the story and its bosses, VS mode, docked mode, the installed NSP, and the French,
-German, Spanish and Italian text. Reports are welcome.
+Not tested yet: the very end of the story, VS mode, docked mode, and the French, German, Spanish and Italian text.
+Reports are welcome.
 
 Known issues: the movies are PAL 25 fps, so their frame pace on a 60 Hz screen is uneven, as on the original
 hardware.
